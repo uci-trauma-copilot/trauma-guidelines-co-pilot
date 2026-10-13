@@ -1,0 +1,126 @@
+C:\Users\19493\Desktop\UCI\Capstone\SampleCode\.venv\Scripts\python.exe C:\Users\19493\Desktop\UCI\Capstone\SampleCode\east_download.py 
+Could not find platform independent libraries <prefix>
+Found 59 guideline detail links.
+[1/59] Antibiotic prophylaxis for tube thoracostomy placement in trauma: a practice management guideline from the Eastern Association for the Surgery of Trauma 2022
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/antibiotic-prophylaxis-for-tube-thoracostomy-placement-in-trauma-a-practice-management-guideline-from-the-eastern-association-for-the-surgery-of-trauma
+[2/59] Blunt Aortic Injury, Evaluation and Management of 2015
+    Downloaded: Blunt Aortic Injury, Evaluation and Management of 2015.pdf
+[3/59] Blunt Cardiac Injury, Screening for 2012
+    Downloaded: Blunt Cardiac Injury, Screening for 2012.pdf
+[4/59] Blunt Cerebrovascular Injury 2010
+    Downloaded: Blunt Cerebrovascular Injury 2010.pdf
+[5/59] Blunt Cerebrovascular Injury, Evaluation and Management of 2020
+    Downloaded: Blunt Cerebrovascular Injury, Evaluation and Management of 2020.pdf
+[6/59] Blunt Force Bladder Injuries Management of 2019
+    Downloaded: Blunt Force Bladder Injuries Management of 2019.pdf
+[7/59] Cervical Spine Collar Clearance in the Obtunded Adult Blunt Trauma Patient 2015
+    Downloaded: Cervical Spine Collar Clearance in the Obtunded Adult Blunt Trauma Patient 2015.pdf
+[8/59] Cervical Spine Injuries Following Trauma 2009
+    Downloaded: Cervical Spine Injuries Following Trauma 2009.pdf
+[9/59] Damage control resuscitation in patients with severe traumatic hemorrhage 2017
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/damage-control-resuscitation-in-patients-with-severe-traumatic-hemorrhage
+[10/59] Diaphragmatic Injury, Evaluation and Management of 2018
+    Downloaded: Diaphragmatic Injury, Evaluation and Management of 2018.pdf
+[11/59] Duration of antimicrobial treatment for complicated intra-abdominal infections after definitive source control: A systematic review, meta-analysis, and practice management guideline from the Eastern Association for the Surgery of Trauma 2023
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/duration-of-antimicrobial-treatment-for-complicated-intraabdominal-infections-after-definitive-sourc
+[12/59] Efficacy and safety of non-steroidal anti-inflammatory drugs (NSAIDs) for the treatment of acute pain after orthopedic trauma 2023
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/efficacy-and-safety-of-nonsteroidal-antiinflammatory-drugs-nsaids-for-the-treatment-of-acute-pain-af
+[13/59] Elderly Adults with Isolated Hip Fractures - Orthogeriatric Care versus Standard Care 2020
+    Downloaded: Elderly Adults with Isolated Hip Fractures - Orthogeriatric Care versus Standard Care 2020.pdf
+[14/59] Emergency Department Thoracotomy 2015
+    Downloaded: Emergency Department Thoracotomy 2015.pdf
+[15/59] Emergency Department Thoracotomy in Children: A PTS, WTA, and EAST Systematic Review and Practice Management Guideline 2022
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/emergency-department-thoracotomy-in-children-a-pts-wta-and-east-systematic-review-and-practice-manag
+[16/59] Endotracheal Intubation Following Trauma 2012
+    Downloaded: Endotracheal Intubation Following Trauma 2012.pdf
+[17/59] Femur Fractures, Open Reduction and Internal Fixation, Timing of — Update 2014
+    Downloaded: Femur Fractures, Open Reduction and Internal Fixation, Timing of — Update 2014.pdf
+[18/59] Genitourinary Trauma, Diagnostic Evaluation of 2003
+    Downloaded: Genitourinary Trauma, Diagnostic Evaluation of 2003.pdf
+[19/59] Genitourinary Trauma, Management of 2004
+    Downloaded: Genitourinary Trauma, Management of 2004.pdf
+[20/59] Geriatric Trauma, Triage of 2003
+    Downloaded: Geriatric Trauma, Triage of 2003.pdf
+[21/59] Geriatric Trauma: Parameters for Resuscitation 2003
+    Downloaded: Geriatric Trauma_ Parameters for Resuscitation 2003.pdf
+[22/59] Handoffs and Transitions of Care: A Systematic Review, Meta-Analysis, and Practice Management Guideline from the Eastern Association for the Surgery of Trauma 2024
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/handoffs-and-transitions-of-care-a-systematic-review-metaanalysis-and-practice-management-guideline-
+[23/59] Hemothorax and Occult Pneumothorax, Management of 2011
+    Downloaded: Hemothorax and Occult Pneumothorax, Management of 2011.pdf
+[24/59] Hepatic Injury, Blunt, Selective Nonoperative Management of 2012
+    Downloaded: Hepatic Injury, Blunt, Selective Nonoperative Management of 2012.pdf
+[25/59] Identifying Maltreatment in Infants and Young Children Presenting With Fractures: Does Age Matter? 2020
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/identifying-maltreatment-in-infants-and-young-children-presenting-with-fractures-does-age-matter
+[26/59] Management of adult renal trauma: a practice management guideline from the Eastern Association for the Surgery of Trauma 2023
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/management-of-adult-renal-trauma-a-practice-management-guideline-from-the-eastern-association-for-th
+[27/59] Management of Rhabdomyolysis 2021
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/management-of-rhabdomyolysis
+[28/59] Management of simple and retained hemothorax: A practice management guideline from the Eastern Association for the Surgery of Trauma (UPDATE IN PROGRESS) 2020
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/management-of-simple-and-retained-hemothorax-a-practice-management-guideline-from-the-eastern-associ
+[29/59] Management of the open abdomen: A systematic review with meta-analysis and practice management guideline from the Eastern Association for the Surgery of Trauma 2022
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/management-of-the-open-abdomen-a-systematic-review-with-metaanalysis-and-practice-management-guideline-from-the-eastern-association-for-the-surgery-of-trauma
+[30/59] Neck Trauma, Penetrating Zone II 2008
+    Downloaded: Neck Trauma, Penetrating Zone II 2008.pdf
+[31/59] Non-Surgical Management and Analgesia Strategies for Older Adults with Multiple Rib Fractures: a Systematic Review, Meta-Analysis, and Practice Management Guideline 2022
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/nonsurgical-management-and-analgesia-strategies-for-older-adults-with-multiple-rib-fractures-a-systematic-review-metaanalysis
+[32/59] Open Abdomen in Trauma and Emergency General Surgery, Management of: Part 1 2010
+    Downloaded: Open Abdomen in Trauma and Emergency General Surgery, Management of_ Part 1 2010.pdf
+[33/59] Open Abdomen Management, A Review: Part 2 2011
+    Downloaded: Open Abdomen Management, A Review_ Part 2 2011.pdf
+[34/59] Open Abdomen Management, Review of abdominal wall reconstruction: Part 3 2013
+    Downloaded: Open Abdomen Management, Review of abdominal wall reconstruction_ Part 3 2013.pdf
+[35/59] Open Fractures, Prophylactic Antibiotic Use in — Update 2011
+    Downloaded: Open Fractures, Prophylactic Antibiotic Use in — Update 2011.pdf
+[36/59] Pancreatic Injuries 2017
+    Downloaded: Pancreatic Injuries 2017.pdf
+[37/59] Pediatric Blunt Renal Trauma 2019
+    Downloaded: Pediatric Blunt Renal Trauma 2019.pdf
+[38/59] Pelvic Fracture Hemorrhage-Update and Systematic Review (UPDATE IN PROCESS) 2011
+    Downloaded: Pelvic Fracture Hemorrhage-Update and Systematic Review (UPDATE IN PROCESS) 2011.pdf
+[39/59] Penetrating Abdominal Trauma, Prophylactic Antibiotic Use in 2012
+    Downloaded: Penetrating Abdominal Trauma, Prophylactic Antibiotic Use in 2012.pdf
+[40/59] Penetrating Abdominal Trauma, Selective Non-Operative Management of 2010
+    Downloaded: Penetrating Abdominal Trauma, Selective Non-Operative Management of 2010.pdf
+[41/59] Penetrating Combined Arterial and Skeletal Extremity Trauma, Management of 2002
+    Downloaded: Penetrating Combined Arterial and Skeletal Extremity Trauma, Management of 2002.pdf
+[42/59] Penetrating Intraperitoneal Colon Injuries, Management of 2019
+    Downloaded: Penetrating Intraperitoneal Colon Injuries, Management of 2019.pdf
+[43/59] Penetrating Lower Extremity Arterial Trauma, Evaluation and Management of 2012
+    Downloaded: Penetrating Lower Extremity Arterial Trauma, Evaluation and Management of 2012.pdf
+[44/59] Penetrating Neck Injuries,  Management of 2008
+    Downloaded: Penetrating Neck Injuries, Management of 2008.pdf
+[45/59] Penetrating Venous Extremity Trauma, Management of 2002
+    Downloaded: Penetrating Venous Extremity Trauma, Management of 2002.pdf
+[46/59] Pregnancy and Trauma 2010
+    Downloaded: Pregnancy and Trauma 2010.pdf
+[47/59] Prehospital spine immobilization/spinal motion restriction in penetrating trauma 2018
+    Downloaded: Prehospital spine immobilization_spinal motion restriction in penetrating trauma 2018.pdf
+[48/59] Rectal Injuries, Penetrating Extraperitoneal (UPDATE IN PROCESS) 2016
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/rectal-injuries-penetrating-extraperitoneal-update-in-process
+[49/59] Resuscitative Endovascular Balloon Occlusion of the Aorta in surgical and trauma patients: a systematic review, meta-analysis and practice management guideline from the Eastern Association for the Surgery of Trauma 2025
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/resuscitative-endovascular-balloon-occlusion-of-the-aorta-in-surgical-and-trauma-patients-a-systemat
+[50/59] Rib Fractures, Open Reduction and Internal Fixation of (UPDATE IN PROCESS) 2017
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/rib-fractures-open-reduction-and-internal-fixation-of-update-in-process
+[51/59] Splenic Injury, Blunt, Selective Nonoperative Management of 2012
+    Downloaded: Splenic Injury, Blunt, Selective Nonoperative Management of 2012.pdf
+[52/59] Thoracolumbar Spinal Injuries in Blunt Trauma, Screening for 2012
+    Downloaded: Thoracolumbar Spinal Injuries in Blunt Trauma, Screening for 2012.pdf
+[53/59] Thromboelastography and rotational thromboelastometry in bleeding patients with coagulopathy 2020
+    Downloaded: Thromboelastography and rotational thromboelastometry in bleeding patients with coagulopathy 2020.pdf
+[54/59] Trauma in pregnancy: A systematic review, meta-analysis, and practice management guideline from the Eastern Association for the Surgery of Trauma 2025
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/trauma-in-pregnancy-a-systematic-review-metaanalysis-and-practice-management-guideline-from-the-east
+[55/59] Traumatic Brain Injury, Mild 2012
+    Downloaded: Traumatic Brain Injury, Mild 2012.pdf
+[56/59] Triage of the Trauma Patient 2010
+    Downloaded: Triage of the Trauma Patient 2010.pdf
+[57/59] Tube Thoracostomy, Presumptive Antibiotics in 2012
+    Downloaded: Tube Thoracostomy, Presumptive Antibiotics in 2012.pdf
+[58/59] Vaccination After Spleen Embolization: A practice management guideline from the Eastern Association for the Surgery of Trauma 2022
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/vaccination-after-spleen-embolization-a-practice-management-guideline-from-the-eastern-association-for-the-surgery-of-trauma
+[59/59] Whole Blood Resuscitation for Injured Patients Requiring Transfusion: A Systematic Review, Meta-Analysis, and Practice Management Guideline from the Eastern Association for the Surgery of Trauma 2024
+    WARNING: No Download button found: https://www.east.org/education-resources/practice-management-guidelines/details/whole-blood-resuscitation-for-injured-patients-requiring-transfusion-a-systematic-review-metaanalysi
+
+Finished. Downloaded 41 PDFs.
+Review incomplete items in: C:\Users\19493\Desktop\UCI\Capstone\SampleCode\east_trauma_pdfs\manifest.csv
+
+Process finished with exit code 0

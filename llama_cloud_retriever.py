@@ -1,0 +1,118 @@
+
+import os
+from typing import Any
+from pathlib import Path
+
+from llama_cloud import LlamaCloud
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class LlamaCloudRetriever:
+
+    def __init__(self, index_id: str | None = None):
+
+        self.client = LlamaCloud(api_key=os.environ["LLAMA_CLOUD_API_KEY"])
+        self.index_id = index_id or os.environ["LLAMA_CLOUD_INDEX_ID"]
+
+        if not self.index_id:
+            raise ValueError("Please set LLAMA_CLOUD_INDEX_ID.")
+
+    def build_document_title_map(self, pdf_dir: str) -> dict[str, str]:
+        """Build a mapping of LlamaCloud file IDs to PDF titles."""
+        title_map = {}
+
+        for pdf_path in Path(pdf_dir).glob("*.pdf"):
+            response = self.client.retrieval.find(
+                index_id=self.index_id,
+                file_name=pdf_path.name,
+            )
+
+            for file in response.items:
+                title_map[file.file_id] = pdf_path.stem
+
+        return title_map
+
+    def retrieve(self, query: str, k: int = 5) -> list[dict]:
+
+        if not query or not query.strip():
+            raise ValueError("Query cannot be empty.")
+
+        if k < 1:
+            raise ValueError("k must be at least 1.")
+
+        response = self.client.retrieval.retrieve(
+            index_id=self.index_id,
+            query=query,
+            top_k=k,
+        )
+
+        return self.extract_data(response.results)
+
+    def extract_data(self, results: list[Any]) -> list[dict]:
+
+        extracted = []
+
+        for result in results:
+
+            static = getattr(result, "static_fields", None)
+            metadata = getattr(result, "metadata", None) or {}
+
+            # Handle either Pydantic models or ordinary dictionaries.
+            if hasattr(static, "model_dump"):
+                static = static.model_dump()
+            elif static is None:
+                static = {}
+            elif not isinstance(static, dict):
+                static = vars(static)
+
+            if hasattr(metadata, "model_dump"):
+                metadata = metadata.model_dump()
+
+            # Resolve source file ID and title.
+            file_id = static.get("parsed_directory_file_id")
+
+            title = metadata.get("doc_title")
+
+            # Convert screenshot attachment objects to dictionaries.
+            attachments = static.get("attachments") or []
+            normalized_attachments = []
+
+            for attachment in attachments:
+                if hasattr(attachment, "model_dump"):
+                    attachment = attachment.model_dump()
+                elif not isinstance(attachment, dict):
+                    attachment = vars(attachment)
+
+                normalized_attachments.append(attachment)
+
+            extracted.append({
+                # Retrieved content
+                "content": getattr(result, "content", None),
+
+                # Document identification
+                "doc_title": title,
+                "source_file_id": file_id,
+                "source_url": metadata.get("source_url"),
+
+                # Page and chunk information
+                "page_number": static.get("page_range_start"),
+                "page_range_start": static.get("page_range_start"),
+                "page_range_end": static.get("page_range_end"),
+                "chunk_index": static.get("chunk_index"),
+                "chunk_start_char": static.get("chunk_start_char"),
+                "chunk_end_char": static.get("chunk_end_char"),
+                "chunk_token_count": static.get("chunk_token_count"),
+
+                # Retrieval scores
+                "score": getattr(result, "score", None),
+                "rerank_score": getattr(result, "rerank_score", None),
+
+                # Additional source information
+                "metadata": metadata,
+                "attachments": normalized_attachments,
+            })
+
+        return extracted
