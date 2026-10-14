@@ -24,6 +24,26 @@ class LlamaCloudRetriever:
         if not self.index_id:
             raise ValueError("Please set LLAMA_CLOUD_INDEX_ID.")
 
+        self.file_id_mapping = self.get_file_id_mapping()
+
+    def get_file_id_mapping(self):
+        """
+        This method gets the id-file mapping from LlamaParse for the index
+
+        :return: dict of id-file mapping
+        """
+
+        file_id_mappings = {}
+
+        results = self.client.retrieval.find(
+            index_id=self.index_id,
+        )
+
+        for f in results.items:
+            file_id_mappings[str(f.file_id)] = str(f.file_name)
+
+        return file_id_mappings
+
     def retrieve(self, query: str, k: int = 5) -> list[dict]:
         """
         This method retrieves, from llamaparse, context chunks along with metadata.
@@ -75,7 +95,7 @@ class LlamaCloudRetriever:
             # Resolve source file ID and title.
             file_id = static.get("parsed_directory_file_id")
 
-            title = metadata.get("doc_title")
+            title = self.file_id_mapping.get(file_id) #metadata.get("doc_title")
 
             # Convert screenshot attachment objects to dictionaries.
             attachments = static.get("attachments") or []
