@@ -1,7 +1,6 @@
 
 import os
 from typing import Any
-from pathlib import Path
 
 from llama_cloud import LlamaCloud
 
@@ -13,6 +12,11 @@ load_dotenv()
 class LlamaCloudRetriever:
 
     def __init__(self, index_id: str | None = None):
+        """
+        This method initializes the LlamaCloudRetriever class
+
+        :param index_id: LlamaParse cloud index id, otherwise from env variable
+        """
 
         self.client = LlamaCloud(api_key=os.environ["LLAMA_CLOUD_API_KEY"])
         self.index_id = index_id or os.environ["LLAMA_CLOUD_INDEX_ID"]
@@ -20,22 +24,14 @@ class LlamaCloudRetriever:
         if not self.index_id:
             raise ValueError("Please set LLAMA_CLOUD_INDEX_ID.")
 
-    def build_document_title_map(self, pdf_dir: str) -> dict[str, str]:
-        """Build a mapping of LlamaCloud file IDs to PDF titles."""
-        title_map = {}
-
-        for pdf_path in Path(pdf_dir).glob("*.pdf"):
-            response = self.client.retrieval.find(
-                index_id=self.index_id,
-                file_name=pdf_path.name,
-            )
-
-            for file in response.items:
-                title_map[file.file_id] = pdf_path.stem
-
-        return title_map
-
     def retrieve(self, query: str, k: int = 5) -> list[dict]:
+        """
+        This method retrieves, from llamaparse, context chunks along with metadata.
+
+        :param query: Query for which to retrieve data
+        :param k: Int of context chunks to retrieve
+        :return: list of dicts
+        """
 
         if not query or not query.strip():
             raise ValueError("Query cannot be empty.")
@@ -52,6 +48,12 @@ class LlamaCloudRetriever:
         return self.extract_data(response.results)
 
     def extract_data(self, results: list[Any]) -> list[dict]:
+        """
+        This method extracts the relevant values from a list of context chunks, and returns them as a list of dicts
+
+        :param results: Results passed in from LlamaParse retrieve() method
+        :return: list of dicts
+        """
 
         extracted = []
 
@@ -60,7 +62,6 @@ class LlamaCloudRetriever:
             static = getattr(result, "static_fields", None)
             metadata = getattr(result, "metadata", None) or {}
 
-            # Handle either Pydantic models or ordinary dictionaries.
             if hasattr(static, "model_dump"):
                 static = static.model_dump()
             elif static is None:
@@ -95,7 +96,6 @@ class LlamaCloudRetriever:
                 # Document identification
                 "doc_title": title,
                 "source_file_id": file_id,
-                "source_url": metadata.get("source_url"),
 
                 # Page and chunk information
                 "page_number": static.get("page_range_start"),
