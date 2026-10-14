@@ -1,0 +1,5 @@
+llama-cloud
+python-dotenv
+pytest
+fastapi
+uvicorn[standard]
