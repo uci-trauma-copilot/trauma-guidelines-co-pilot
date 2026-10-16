@@ -1,7 +1,8 @@
-
+import base64
 import os
 from typing import Any
 
+import httpx
 from llama_cloud import LlamaCloud
 
 from dotenv import load_dotenv
@@ -136,3 +137,35 @@ class LlamaCloudRetriever:
             })
 
         return extracted
+
+    def get_attachment_url(self, attachment: dict) -> str:
+        """Get a temporary URL for a LlamaCloud attachment."""
+        response = httpx.get(
+            "https://api.cloud.llamaindex.ai/api/v1/beta/attachments/"
+            + attachment["attachment_name"],
+            headers={
+                "Authorization": (
+                    f"Bearer {os.environ['LLAMA_CLOUD_API_KEY']}"
+                )
+            },
+            params={"source_id": attachment["source_id"]},
+            timeout=30,
+        )
+        response.raise_for_status()
+        return response.json()["url"]
+
+    def get_image_data_url(self, attachment: dict) -> str:
+        """Return an inline base64 data URL without saving the image to disk."""
+        url = self.get_attachment_url(attachment)
+
+        image_response = httpx.get(url, timeout=60)
+        image_response.raise_for_status()
+
+        content_type = image_response.headers.get(
+            "content-type", "image/jpeg"
+        )
+        image_base64 = base64.b64encode(
+            image_response.content
+        ).decode("utf-8")
+
+        return f"data:{content_type};base64,{image_base64}"
