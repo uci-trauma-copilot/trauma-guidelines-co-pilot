@@ -16,7 +16,7 @@ portkey_client = Portkey(
     Authorization=f"Bearer {os.environ.get('GOOGLE_API_KEY')}"
 )
 
-def test_query_pipeline(user_question: str):
+def run_query_pipeline(user_question: str):
     print(f"\n--- Question: {user_question} ---")
     print("1. Retrieving chunks from LlamaCloud...")
     
@@ -53,4 +53,4 @@ def test_query_pipeline(user_question: str):
 
 # Run a test question
 if __name__ == "__main__":
-    test_query_pipeline("What is the protocol for VTE prophylaxis?")
+    run_query_pipeline("What is the protocol for VTE prophylaxis?")
