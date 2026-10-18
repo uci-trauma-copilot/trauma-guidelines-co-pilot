@@ -23,6 +23,7 @@ def fake_pipeline(monkeypatch):
                 {"doc_title": "First.pdf", "page_number": 2, "content": "First passage"},
                 {"doc_title": "Second.pdf", "page_number": 7, "content": "Second passage"},
                 {"doc_title": "Third.pdf", "page_number": 9, "content": "Third passage"},
+                {"doc_title": "Fourth.pdf", "page_number": 11, "content": "Fourth passage"},
             ]
 
     class FakeCompletions:
@@ -60,6 +61,24 @@ def test_cited_answer_keeps_original_numbers(fake_pipeline):
         "citations": [
             {"n": 1, "doc_title": "First", "page_number": 2},
             {"n": 3, "doc_title": "Third", "page_number": 9},
+        ],
+    }
+
+
+def test_grouped_citations_include_every_source(fake_pipeline):
+    fake_pipeline.answer = "Use the cited passages [2, 4] and [1]."
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "question": "What is recommended?",
+        "found": True,
+        "answer": fake_pipeline.answer,
+        "citations": [
+            {"n": 1, "doc_title": "First", "page_number": 2},
+            {"n": 2, "doc_title": "Second", "page_number": 7},
+            {"n": 4, "doc_title": "Fourth", "page_number": 11},
         ],
     }
 

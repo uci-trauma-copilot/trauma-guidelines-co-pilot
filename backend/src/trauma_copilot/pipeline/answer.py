@@ -55,7 +55,12 @@ def answer_question(question: str) -> dict:
         temperature=0,
     )
     answer_text = response.choices[0].message.content
-    cited_numbers = {int(number) for number in re.findall(r"\[(\d+)\]", answer_text)}
+    citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
+    cited_numbers = {
+        int(number)
+        for group in citation_groups
+        for number in re.findall(r"\d+", group)
+    }
     citations = [
         {
             "n": number,
