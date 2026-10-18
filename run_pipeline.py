@@ -1,4 +1,5 @@
 import os
+import re
 from dotenv import load_dotenv
 from portkey_ai import Portkey
 from llama_cloud_retriever import LlamaCloudRetriever
@@ -44,11 +45,20 @@ def run_query_pipeline(user_question: str):
         temperature=0.0
     )
     
+    answer_text = response.choices[0].message.content
     print("\n--- FINAL ANSWER ---")
-    print(response.choices[0].message.content)
+    print(answer_text)
     
     print("\n--- CITATIONS ---")
-    for number, doc in enumerate(context_docs, start=1):
+    cited_numbers = {int(number) for number in re.findall(r"\[(\d+)\]", answer_text)}
+    cited_docs = [
+        (number, doc)
+        for number, doc in enumerate(context_docs, start=1)
+        if number in cited_numbers
+    ]
+    if not cited_docs:
+        print("No sources cited.")
+    for number, doc in cited_docs:
         title = doc.get("doc_title", "Unknown")
         page = doc.get("page_number", "Unknown")
         print(f"[{number}] File: {title} | Page: {page}")
