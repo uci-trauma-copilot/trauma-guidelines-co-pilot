@@ -1,15 +1,43 @@
+import { useState } from 'react'
+import { ask } from './api'
+import { AnswerCard } from './components/AnswerCard'
 import { Header } from './components/Header'
+import { QuestionForm } from './components/QuestionForm'
+import type { Answer } from './types'
 
 export default function App() {
+  const [answer, setAnswer] = useState<Answer | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState(false)
+
+  async function handleSubmit(question: string) {
+    setIsLoading(true)
+    setAnswer(null)
+    setError(false)
+    try {
+      setAnswer(await ask(question))
+    } catch {
+      setError(true)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="app-shell">
       <Header />
       <main className="main-content">
-        <section className="hero" aria-labelledby="hero-heading">
-          <div className="section-eyebrow">Guideline search</div>
-          <h1 id="hero-heading">Ask a trauma care question.</h1>
-          <p>Review a focused answer with citations to the exact EAST guideline pages.</p>
-        </section>
+        <QuestionForm onSubmit={handleSubmit} isLoading={isLoading} />
+        {error && (
+          <div className="error-callout" role="alert">
+            The guideline search could not be completed. Please try again.
+          </div>
+        )}
+        {(answer || isLoading) && (
+          <div className="results-layout">
+            <AnswerCard answer={answer} isLoading={isLoading} />
+          </div>
+        )}
       </main>
       <footer className="site-footer">
         Proof of concept. Answers are grounded in EAST guidelines and are not a substitute for clinical judgment.
