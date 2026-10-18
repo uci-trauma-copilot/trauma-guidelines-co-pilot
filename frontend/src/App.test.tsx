@@ -10,6 +10,7 @@ async function submitQuestion(question: string) {
   render(<App />)
   await user.type(screen.getByRole('textbox', { name: 'Your question' }), question)
   await user.click(screen.getByRole('button', { name: /Ask question/ }))
+  return user
 }
 
 describe('guideline search', () => {
@@ -18,8 +19,22 @@ describe('guideline search', () => {
 
     expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' }, { timeout: 2500 })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Blunt Splenic Injury' })).toBeTruthy()
-    expect(screen.getByText(/\[1\]/)).toBeTruthy()
-    expect(screen.getByText(/\[2\]/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'View source 1' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'View source 2' })).toBeTruthy()
+    expect(screen.getByText('Page 4')).toBeTruthy()
+    expect(screen.getByText('Page 5')).toBeTruthy()
+  })
+
+  it('highlights the source selected from citation 2', async () => {
+    const user = await submitQuestion('What is the protocol for VTE prophylaxis?')
+    const citation = await screen.findByRole('button', { name: 'View source 2' }, { timeout: 2500 })
+    await user.click(citation)
+
+    const source = screen.getByRole('button', {
+      name: /Splenic Injury, Blunt, Selective Nonoperative Management of 2012/,
+    })
+    expect(source.getAttribute('aria-pressed')).toBe('true')
+    expect(source.classList.contains('selected')).toBe(true)
   })
 
   it('shows a no-recommendation callout without sources for an uncovered topic', async () => {

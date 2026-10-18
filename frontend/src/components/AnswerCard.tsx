@@ -3,9 +3,30 @@ import type { Answer } from '../types'
 type AnswerCardProps = {
   answer: Answer | null
   isLoading: boolean
+  onCitationSelect: (n: number) => void
 }
 
-export function AnswerCard({ answer, isLoading }: AnswerCardProps) {
+function renderCitations(text: string, answer: Answer, onSelect: (n: number) => void) {
+  return text.split(/(\[\d+\])/g).map((part, index) => {
+    const marker = /^\[(\d+)\]$/.exec(part)
+    if (!marker) return part
+    const n = Number(marker[1])
+    if (!answer.citations.some((citation) => citation.n === n)) return part
+    return (
+      <button
+        className="citation-button"
+        key={`${n}-${index}`}
+        type="button"
+        aria-label={`View source ${n}`}
+        onClick={() => onSelect(n)}
+      >
+        {n}
+      </button>
+    )
+  })
+}
+
+export function AnswerCard({ answer, isLoading, onCitationSelect }: AnswerCardProps) {
   if (!answer && !isLoading) return null
 
   return (
@@ -32,10 +53,10 @@ export function AnswerCard({ answer, isLoading }: AnswerCardProps) {
             return heading ? (
               <section className="answer-section" key={index}>
                 <h3>{heading[1]}</h3>
-                <p>{heading[2]}</p>
+                <p>{renderCitations(heading[2], answer, onCitationSelect)}</p>
               </section>
             ) : (
-              <p key={index}>{block}</p>
+              <p key={index}>{renderCitations(block, answer, onCitationSelect)}</p>
             )
           })}
         </div>

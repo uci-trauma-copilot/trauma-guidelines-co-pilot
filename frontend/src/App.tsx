@@ -3,19 +3,23 @@ import { ask } from './api'
 import { AnswerCard } from './components/AnswerCard'
 import { Header } from './components/Header'
 import { QuestionForm } from './components/QuestionForm'
+import { SourcesPanel } from './components/SourcesPanel'
 import type { Answer } from './types'
 
 export default function App() {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [selectedCitation, setSelectedCitation] = useState<number | null>(null)
   const [error, setError] = useState(false)
 
   async function handleSubmit(question: string) {
     setIsLoading(true)
     setAnswer(null)
+    setSelectedCitation(null)
     setError(false)
     try {
-      setAnswer(await ask(question))
+      const result = await ask(question)
+      setAnswer(result)
     } catch {
       setError(true)
     } finally {
@@ -35,7 +39,14 @@ export default function App() {
         )}
         {(answer || isLoading) && (
           <div className="results-layout">
-            <AnswerCard answer={answer} isLoading={isLoading} />
+            <AnswerCard answer={answer} isLoading={isLoading} onCitationSelect={setSelectedCitation} />
+            {answer?.found && (
+              <SourcesPanel
+                citations={answer.citations}
+                selectedCitation={selectedCitation}
+                onSelect={setSelectedCitation}
+              />
+            )}
           </div>
         )}
       </main>
