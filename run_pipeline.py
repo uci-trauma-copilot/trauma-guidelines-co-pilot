@@ -18,13 +18,18 @@ def run_query_pipeline(user_question: str):
     
     # Retrieve the top 5 chunks
     retrieved_data = retriever.retrieve(query=user_question, k=5)
-    context_text = "\n\n".join([chunk.get("content", "") for chunk in retrieved_data if chunk.get("content")])
+    context_docs = [chunk for chunk in retrieved_data if chunk.get("content")]
+    context_text = "\n\n".join(
+        f'[{number}] {doc.get("doc_title", "Unknown")}, page {doc.get("page_number", "Unknown")}\n{doc["content"]}'
+        for number, doc in enumerate(context_docs, start=1)
+    )
     
     print("2. Generating answer via Gemma through ZotGPT...")
     
     # Apply strict fallback prompt
     system_message = (
         "You are a medical AI assistant providing answers based strictly on the provided Eastern Association for the Surgery of Trauma (EAST) guidelines.\n"
+        "Cite the sources you use with their bracket numbers, such as [1].\n"
         "If the answer is not contained within the context, you must explicitly state: 'No applicable recommendation was identified in the EAST guidelines.'\n\n"
         f"Context:\n{context_text}"
     )
@@ -43,10 +48,10 @@ def run_query_pipeline(user_question: str):
     print(response.choices[0].message.content)
     
     print("\n--- CITATIONS ---")
-    for doc in retrieved_data:
+    for number, doc in enumerate(context_docs, start=1):
         title = doc.get("doc_title", "Unknown")
         page = doc.get("page_number", "Unknown")
-        print(f"File: {title} | Page: {page}")
+        print(f"[{number}] File: {title} | Page: {page}")
 
 # Run a test question
 if __name__ == "__main__":
