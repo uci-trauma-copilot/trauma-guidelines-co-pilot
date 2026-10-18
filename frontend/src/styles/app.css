@@ -302,19 +302,37 @@
   white-space: pre-line;
 }
 
-.answer-section + .answer-section,
+.answer-content > h3:not(:first-child),
 .answer-content > p + p {
   margin-top: 29px;
   padding-top: 27px;
   border-top: 1px solid var(--gray-100);
 }
 
-.answer-section h3 {
+.answer-content > h3 {
   margin: 0 0 10px;
   color: var(--uci-navy);
   font-size: 0.98rem;
   font-weight: 700;
   line-height: 1.5;
+}
+
+.answer-content > ul,
+.answer-content > ol {
+  margin: 10px 0 0;
+  padding-left: 1.5rem;
+  color: var(--gray-700);
+  font-size: 0.9rem;
+  line-height: 1.9;
+}
+
+.answer-content > ul + p,
+.answer-content > ol + p {
+  margin-top: 16px;
+}
+
+.answer-content li + li {
+  margin-top: 8px;
 }
 
 .citation-button {
@@ -528,6 +546,11 @@
 }
 
 .error-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   max-width: 900px;
   margin-top: 28px;
   padding: 16px 18px;
@@ -537,6 +560,21 @@
   border-radius: 9px;
   font-size: 0.86rem;
   line-height: 1.6;
+}
+
+.retry-button {
+  min-height: 44px;
+  padding: 8px 15px;
+  color: #6b312b;
+  background: #fff;
+  border: 1px solid #b9877f;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.retry-button:hover {
+  background: #ffe5df;
 }
 
 .site-footer {

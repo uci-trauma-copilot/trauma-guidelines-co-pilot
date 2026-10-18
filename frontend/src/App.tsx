@@ -11,8 +11,10 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedCitation, setSelectedCitation] = useState<number | null>(null)
   const [error, setError] = useState(false)
+  const [lastQuestion, setLastQuestion] = useState('')
 
   async function handleSubmit(question: string) {
+    setLastQuestion(question)
     setIsLoading(true)
     setAnswer(null)
     setSelectedCitation(null)
@@ -34,7 +36,10 @@ export default function App() {
         <QuestionForm onSubmit={handleSubmit} isLoading={isLoading} />
         {error && (
           <div className="error-callout" role="alert">
-            The guideline search could not be completed. Please try again.
+            <span>Could not reach the guideline service. Try again.</span>
+            <button className="retry-button" type="button" onClick={() => void handleSubmit(lastQuestion)}>
+              Retry
+            </button>
           </div>
         )}
         {(answer || isLoading) && (

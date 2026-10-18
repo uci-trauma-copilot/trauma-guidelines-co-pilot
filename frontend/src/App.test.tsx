@@ -1,9 +1,28 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { AnswerCard } from './components/AnswerCard'
+import { foundAnswer, notFoundAnswer } from './mocks'
 
-afterEach(cleanup)
+const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+  const { question } = JSON.parse(String(init?.body)) as { question: string }
+  const answer = /pediatric burn/i.test(question) ? notFoundAnswer : foundAnswer
+  return new Response(JSON.stringify({ ...answer, question }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+})
+
+beforeEach(() => {
+  fetchMock.mockClear()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 async function submitQuestion(question: string) {
   const user = userEvent.setup()
@@ -14,6 +33,61 @@ async function submitQuestion(question: string) {
 }
 
 describe('guideline search', () => {
+  it('renders markdown lists, bold text, and a clickable citation', async () => {
+    const onCitationSelect = vi.fn()
+    const answer = {
+      ...foundAnswer,
+      answer: '# Screening\n\nBased on the EAST guidelines:\n\n*   **Recommended Screening Tests [1]:** Obtain an ECG.\n- Follow up.\n\n1. Review the result.',
+    }
+    render(<AnswerCard answer={answer} isLoading={false} onCitationSelect={onCitationSelect} />)
+
+    expect(screen.getByRole('heading', { name: 'Screening' })).toBeTruthy()
+    const bullets = screen.getAllByRole('list')[0]
+    expect(within(bullets).getAllByRole('listitem')).toHaveLength(2)
+    const boldText = within(bullets).getByText(/Recommended Screening Tests/)
+    expect(boldText.tagName).toBe('STRONG')
+    const citation = within(boldText).getByRole('button', { name: 'View source 1' })
+    await userEvent.setup().click(citation)
+    expect(onCitationSelect).toHaveBeenCalledWith(1)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('keeps a bold line as a paragraph and renders a fully bold bullet', () => {
+    const answer = {
+      ...foundAnswer,
+      answer: '**For Blunt Hepatic Injury:**\n\n*   **Heading:**',
+    }
+    render(<AnswerCard answer={answer} isLoading={false} onCitationSelect={vi.fn()} />)
+
+    const boldLine = screen.getByText('For Blunt Hepatic Injury:')
+    expect(boldLine.tagName).toBe('STRONG')
+    expect(boldLine.parentElement?.tagName).toBe('P')
+    const bullet = screen.getByRole('listitem')
+    expect(within(bullet).getByText('Heading:').tagName).toBe('STRONG')
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('renders each citation in grouped and adjacent markers as a button', async () => {
+    const onCitationSelect = vi.fn()
+    const answer = {
+      ...foundAnswer,
+      answer: 'Grouped [2, 4], compact [1,3], adjacent [2][4].',
+      citations: [
+        ...foundAnswer.citations,
+        { n: 3, doc_title: 'Third source', page_number: 6 },
+        { n: 4, doc_title: 'Fourth source', page_number: 7 },
+      ],
+    }
+    render(<AnswerCard answer={answer} isLoading={false} onCitationSelect={onCitationSelect} />)
+
+    expect(screen.getAllByRole('button', { name: 'View source 1' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'View source 2' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'View source 3' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'View source 4' })).toHaveLength(2)
+    await userEvent.setup().click(screen.getAllByRole('button', { name: 'View source 4' })[0])
+    expect(onCitationSelect).toHaveBeenCalledWith(4)
+  })
+
   it('shows an answer with numbered citations after submission', async () => {
     await submitQuestion('What is the protocol for VTE prophylaxis?')
 
@@ -23,6 +97,11 @@ describe('guideline search', () => {
     expect(screen.getByRole('button', { name: 'View source 2' })).toBeTruthy()
     expect(screen.getByText('Page 4')).toBeTruthy()
     expect(screen.getByText('Page 5')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledWith('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: 'What is the protocol for VTE prophylaxis?' }),
+    })
   })
 
   it('highlights the source selected from citation 2', async () => {
@@ -44,5 +123,26 @@ describe('guideline search', () => {
     expect(screen.getByText('No applicable recommendation was found in the EAST guidelines.')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Sources' })).toBeNull()
     expect(screen.queryByRole('button', { name: /View source/ })).toBeNull()
+  })
+
+  it('shows an error for a failed request and retries the same question', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Pipeline failed' }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    const user = await submitQuestion('What is the protocol for VTE prophylaxis?')
+
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Could not reach the guideline service. Try again.Retry',
+    )
+    expect(screen.queryByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({
+      question: 'What is the protocol for VTE prophylaxis?',
+    }))
   })
 })

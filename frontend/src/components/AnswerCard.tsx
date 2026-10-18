@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Answer } from '../types'
 
 type AnswerCardProps = {
@@ -6,24 +7,81 @@ type AnswerCardProps = {
   onCitationSelect: (n: number) => void
 }
 
-function renderCitations(text: string, answer: Answer, onSelect: (n: number) => void) {
-  return text.split(/(\[\d+\])/g).map((part, index) => {
-    const marker = /^\[(\d+)\]$/.exec(part)
+function renderInline(text: string, answer: Answer, onSelect: (n: number) => void): ReactNode[] {
+  return text.split(/(\*\*.*?\*\*|\[\d+(?:\s*,\s*\d+)*\])/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={index}>{renderInline(part.slice(2, -2), answer, onSelect)}</strong>
+    }
+    const marker = /^\[(\d+(?:\s*,\s*\d+)*)\]$/.exec(part)
     if (!marker) return part
-    const n = Number(marker[1])
-    if (!answer.citations.some((citation) => citation.n === n)) return part
-    return (
-      <button
-        className="citation-button"
-        key={`${n}-${index}`}
-        type="button"
-        aria-label={`View source ${n}`}
-        onClick={() => onSelect(n)}
-      >
-        {n}
-      </button>
-    )
+    return marker[1].split(/\s*,\s*/).map((value, citationIndex) => {
+      const n = Number(value)
+      if (!answer.citations.some((citation) => citation.n === n)) return `[${n}]`
+      return (
+        <button
+          className="citation-button"
+          key={`${n}-${index}-${citationIndex}`}
+          type="button"
+          aria-label={`View source ${n}`}
+          onClick={() => onSelect(n)}
+        >
+          {n}
+        </button>
+      )
+    })
   })
+}
+
+function renderMarkdown(text: string, answer: Answer, onSelect: (n: number) => void): ReactNode[] {
+  const blocks: ReactNode[] = []
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  let paragraph: string[] = []
+  let listItems: string[] = []
+  let listType: 'ul' | 'ol' | null = null
+
+  function flushParagraph() {
+    if (paragraph.length === 0) return
+    blocks.push(<p key={blocks.length}>{renderInline(paragraph.join('\n'), answer, onSelect)}</p>)
+    paragraph = []
+  }
+
+  function flushList() {
+    if (!listType) return
+    const items = listItems.map((item, index) => (
+      <li key={index}>{renderInline(item, answer, onSelect)}</li>
+    ))
+    blocks.push(listType === 'ul' ? <ul key={blocks.length}>{items}</ul> : <ol key={blocks.length}>{items}</ol>)
+    listItems = []
+    listType = null
+  }
+
+  for (const line of lines) {
+    const heading = /^\s*#{1,6}\s+(.+)$/.exec(line)
+    const bullet = /^\s*[*-]\s+(.*)$/.exec(line)
+    const numbered = /^\s*\d+\.\s*(.*)$/.exec(line)
+
+    if (!line.trim()) {
+      flushParagraph()
+      flushList()
+    } else if (heading) {
+      flushParagraph()
+      flushList()
+      blocks.push(<h3 key={blocks.length}>{renderInline(heading[1], answer, onSelect)}</h3>)
+    } else if (bullet || numbered) {
+      flushParagraph()
+      const nextType = bullet ? 'ul' : 'ol'
+      if (listType && listType !== nextType) flushList()
+      listType = nextType
+      listItems.push((bullet || numbered)![1])
+    } else {
+      flushList()
+      paragraph.push(line)
+    }
+  }
+
+  flushParagraph()
+  flushList()
+  return blocks
 }
 
 export function AnswerCard({ answer, isLoading, onCitationSelect }: AnswerCardProps) {
@@ -48,17 +106,7 @@ export function AnswerCard({ answer, isLoading, onCitationSelect }: AnswerCardPr
         </div>
       ) : answer?.found ? (
         <div className="answer-content">
-          {answer.answer.split(/\n\n+/).map((block, index) => {
-            const heading = /^### (.+)\n([\s\S]*)$/.exec(block)
-            return heading ? (
-              <section className="answer-section" key={index}>
-                <h3>{heading[1]}</h3>
-                <p>{renderCitations(heading[2], answer, onCitationSelect)}</p>
-              </section>
-            ) : (
-              <p key={index}>{renderCitations(block, answer, onCitationSelect)}</p>
-            )
-          })}
+          {renderMarkdown(answer.answer, answer, onCitationSelect)}
         </div>
       ) : (
         <div className="not-found" role="status">
