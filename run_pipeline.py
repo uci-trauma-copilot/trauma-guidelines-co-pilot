@@ -9,12 +9,8 @@ load_dotenv()
 # 2. Initialize the LlamaCloud Retriever (Jared's script)
 retriever = LlamaCloudRetriever()
 
-# 3. Initialize Gemini via the Portkey Gateway
-portkey_client = Portkey(
-    api_key=os.environ.get("PORTKEY_API_KEY"),
-    provider="google",
-    Authorization=f"Bearer {os.environ.get('GOOGLE_API_KEY')}"
-)
+# 3. Initialize ZotGPT through Portkey
+portkey_client = Portkey(api_key=os.environ.get("PORTKEY_API_KEY"))
 
 def run_query_pipeline(user_question: str):
     print(f"\n--- Question: {user_question} ---")
@@ -24,7 +20,7 @@ def run_query_pipeline(user_question: str):
     retrieved_data = retriever.retrieve(query=user_question, k=5)
     context_text = "\n\n".join([chunk.get("content", "") for chunk in retrieved_data if chunk.get("content")])
     
-    print("2. Generating answer via Gemini 3.8 Flash...")
+    print("2. Generating answer via Gemma through ZotGPT...")
     
     # Apply strict fallback prompt
     system_message = (
@@ -35,11 +31,12 @@ def run_query_pipeline(user_question: str):
     
     # Generate the answer
     response = portkey_client.chat.completions.create(
-        model="gemini-3.8-flash",
+        model="@zotgpt-api-bedrock-mantle/google.gemma-4-26b-a4b",
         messages=[
             {"role": "system", "content": system_message},
             {"role": "user", "content": user_question}
-        ]
+        ],
+        temperature=0.0
     )
     
     print("\n--- FINAL ANSWER ---")
