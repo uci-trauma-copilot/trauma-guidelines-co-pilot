@@ -139,7 +139,13 @@ class LlamaCloudRetriever:
         return extracted
 
     def get_attachment_url(self, attachment: dict) -> str:
-        """Get a temporary URL for a LlamaCloud attachment."""
+        """
+        Method to grab the URL associated with an attachment
+
+        :param attachment: attachment dict, must contain 'attachment_name' and 'source_id' keys
+        :return: url, as str
+        """
+
         response = httpx.get(
             "https://api.cloud.llamaindex.ai/api/v1/beta/attachments/"
             + attachment["attachment_name"],
@@ -155,7 +161,13 @@ class LlamaCloudRetriever:
         return response.json()["url"]
 
     def get_image_data_url(self, attachment: dict) -> str:
-        """Return an inline base64 data URL without saving the image to disk."""
+        """
+        Method to grab image from url header of attachment. The image is stored in memory, as inline base64 data
+
+        :param attachment: attachment dict, must contain 'attachment_name' and 'source_id' keys
+        :return: image, as inline base64 data
+        """
+
         url = self.get_attachment_url(attachment)
 
         image_response = httpx.get(url, timeout=60)
