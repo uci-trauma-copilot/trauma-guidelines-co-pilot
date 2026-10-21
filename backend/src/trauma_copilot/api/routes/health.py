@@ -1,8 +1,12 @@
-# from fastapi import APIRouter
+"""Backend health endpoint."""
 
-# router = APIRouter(tags=["health"])
+from fastapi import APIRouter
 
 
-# @router.get("/health")
-# def health() -> dict[str, str]:
-#     return {"status": "ok", "service": "backend"}
+router = APIRouter(tags=["health"])
+
+
+@router.get("/api/health")
+def health() -> dict[str, str]:
+    """Report that the backend is running."""
+    return {"status": "ok", "service": "backend"}
