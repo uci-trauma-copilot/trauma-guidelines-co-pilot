@@ -6,13 +6,15 @@ import httpx
 from llama_cloud import LlamaCloud
 
 from dotenv import load_dotenv
+from portkey_ai import Portkey
 
 load_dotenv()
 
 
 class LlamaCloudRetriever:
 
-    def __init__(self, index_id: str | None = None):
+    def __init__(self, index_id: str | None = None, portkey_client: Portkey | None = None,
+                 expansion_model: str = "@zotgpt-api-bedrock-mantle/google.gemma-4-26b-a4b"):
         """
         This method initializes the LlamaCloudRetriever class
 
@@ -24,6 +26,9 @@ class LlamaCloudRetriever:
 
         if not self.index_id:
             raise ValueError("Please set LLAMA_CLOUD_INDEX_ID.")
+
+        self.expansion_model = expansion_model
+        self.portkey_client = portkey_client
 
         self.file_id_mapping = self.get_file_id_mapping()
 
@@ -181,3 +186,65 @@ class LlamaCloudRetriever:
         ).decode("utf-8")
 
         return f"data:{content_type};base64,{image_base64}"
+
+    def expand_query(self, query: str, num_queries: int = 3) -> list[str]:
+        """
+        Generate alternative search queries while preserving the original.
+
+        :param query: Original user query
+        :param num_queries: Number of alternative queries to generate
+        :return: Original query followed by alternatives
+        """
+        if not query or not query.strip():
+            raise ValueError("Query cannot be empty.")
+
+        if num_queries < 0:
+            raise ValueError("num_queries cannot be negative.")
+
+        query = query.strip()
+
+        if num_queries == 0:
+            return [query]
+
+        response = self.portkey_client.chat.completions.create(
+            model=self.expansion_model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You generate alternative search queries for retrieving "
+                        "technical information from trauma practice guidelines. "
+                        "Preserve the user's intent. Explore relevant synonyms, "
+                        "technical terminology, and alternative phrasings. "
+                        "Do not answer the question. Return only the alternative "
+                        "queries, one per line, without numbering or commentary."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Original question: {query}\n"
+                        f"Generate {num_queries} alternative search queries."
+                    ),
+                },
+            ],
+            temperature=0.0,
+            max_tokens=300,
+        )
+
+        text = response.choices[0].message.content or ""
+
+        alternatives = []
+        seen = {query.casefold()}
+
+        for line in text.splitlines():
+            candidate = line.strip().lstrip("-*0123456789. ").strip()
+
+            if candidate and candidate.casefold() not in seen:
+                alternatives.append(candidate)
+                seen.add(candidate.casefold())
+
+            if len(alternatives) == num_queries:
+                break
+
+        return alternatives

@@ -1,7 +1,16 @@
 
+from portkey_ai import Portkey
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from llama_cloud_retriever import LlamaCloudRetriever
 
-retriever = LlamaCloudRetriever()
+# Initialize portkey client
+portkey_client = Portkey(api_key = os.environ.get("PORTKEY_API_KEY"))
+
+retriever = LlamaCloudRetriever(portkey_client=portkey_client)
 
 query = "What are the recommendations for blunt aortic injury?"
 
@@ -56,14 +65,6 @@ attachment = results[0].get("attachments")[0]
 image_bits = retriever.get_image_data_url(attachment)
 
 # We can now pass the image bits directly to an LLM. Here is an example usage
-from portkey_ai import Portkey
-import os
-from dotenv import load_dotenv
-
-load_dotenv()
-
-portkey = Portkey(api_key = os.environ.get("PORTKEY_API_KEY"))
-
 response = portkey.chat.completions.create(
     model="@zotgpt-api-bedrock-mantle/google.gemma-4-26b-a4b",
     messages=[
