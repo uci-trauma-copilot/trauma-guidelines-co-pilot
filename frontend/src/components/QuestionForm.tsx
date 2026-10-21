@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 
 const examples = [
-  'Should TEG or ROTEM guide transfusion in bleeding trauma patients?',
   'Should older adults with a hip fracture get orthogeriatric care?',
   'Can penetrating colon injuries be repaired primarily?',
+  'Should TEG or ROTEM guide transfusion in bleeding trauma patients?',
 ]
 
 type QuestionFormProps = {
