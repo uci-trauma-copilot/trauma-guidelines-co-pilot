@@ -182,3 +182,24 @@ def test_health_returns_ok():
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "service": "backend"}
+
+
+def test_startup_warms_both_clients_after_failure(monkeypatch):
+    main = import_module("trauma_copilot.api.main")
+    calls = []
+
+    def fail_retriever():
+        calls.append("retriever")
+        raise RuntimeError("Unavailable")
+
+    def warm_portkey():
+        calls.append("portkey")
+
+    monkeypatch.setattr(main, "_get_retriever", fail_retriever)
+    monkeypatch.setattr(main, "_get_portkey_client", warm_portkey)
+
+    with TestClient(app) as startup_client:
+        response = startup_client.get("/api/health")
+
+    assert response.status_code == 200
+    assert calls == ["retriever", "portkey"]

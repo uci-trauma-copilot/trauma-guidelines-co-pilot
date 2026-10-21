@@ -1,9 +1,30 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from trauma_copilot.api.routes.ask import router as ask_router
 from trauma_copilot.api.routes.health import router as health_router
+from trauma_copilot.pipeline.answer import _get_portkey_client, _get_retriever
 
 
-app = FastAPI(title="Trauma Guidelines Co-Pilot")
+logger = logging.getLogger("trauma_copilot.api.main")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Build the retriever and Portkey client at startup so the first question isn't slow."""
+    for name, get_client in (
+        ("retriever", _get_retriever),
+        ("Portkey client", _get_portkey_client),
+    ):
+        try:
+            get_client()
+        except Exception as exc:
+            logger.warning("Could not warm %s: %s", name, type(exc).__name__)
+    yield
+
+
+app = FastAPI(title="Trauma Guidelines Co-Pilot", lifespan=lifespan)
 app.include_router(ask_router)
 app.include_router(health_router)
