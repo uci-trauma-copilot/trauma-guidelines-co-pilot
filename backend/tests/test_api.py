@@ -10,7 +10,9 @@ from trauma_copilot.api.main import app
 
 
 pipeline = import_module("trauma_copilot.pipeline.answer")
+verify = import_module("trauma_copilot.pipeline.verify")
 client = TestClient(app)
+SUPPORTED_REVIEW = {"supported": True, "reason": "The cited passages support the answer."}
 
 
 @pytest.fixture
@@ -28,13 +30,28 @@ def fake_pipeline(monkeypatch):
 
     class FakeCompletions:
         answer = ""
+        verifier_reply = '{"supported": true, "reason": "The cited passages support the answer."}'
+        verifier_error = None
+        verifier_calls = 0
 
-        def create(self, *, model, messages, temperature):
-            assert model == pipeline.MODEL
-            assert temperature == 0
-            assert "[3] Third.pdf, page 9" in messages[0]["content"]
+        def create(self, **kwargs):
+            assert kwargs["temperature"] == 0
+            if "grounding judge" in kwargs["messages"][0]["content"]:
+                self.verifier_calls += 1
+                assert kwargs["model"] == verify.VERIFIER_MODEL
+                assert kwargs["max_completion_tokens"] == verify.VERIFIER_MAX_TOKENS
+                assert "[3] Third.pdf, page 9" in kwargs["messages"][1]["content"]
+                if self.verifier_error:
+                    raise self.verifier_error
+                content = self.verifier_reply
+            else:
+                assert kwargs["model"] == pipeline.GENERATOR_MODEL
+                assert kwargs["max_completion_tokens"] == pipeline.GENERATOR_MAX_TOKENS
+                assert kwargs["reasoning_effort"] == pipeline.GENERATOR_REASONING
+                assert "[3] Third.pdf, page 9" in kwargs["messages"][0]["content"]
+                content = self.answer
             return SimpleNamespace(
-                choices=[SimpleNamespace(message=SimpleNamespace(content=self.answer))]
+                choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
             )
 
     completions = FakeCompletions()
@@ -62,6 +79,7 @@ def test_cited_answer_keeps_original_numbers(fake_pipeline):
             {"n": 1, "doc_title": "First", "page_number": 2},
             {"n": 3, "doc_title": "Third", "page_number": 9},
         ],
+        "review": SUPPORTED_REVIEW,
     }
 
 
@@ -80,6 +98,7 @@ def test_grouped_citations_include_every_source(fake_pipeline):
             {"n": 2, "doc_title": "Second", "page_number": 7},
             {"n": 4, "doc_title": "Fourth", "page_number": 11},
         ],
+        "review": SUPPORTED_REVIEW,
     }
 
 
@@ -92,6 +111,50 @@ def test_unfounded_answer_has_no_citations(fake_pipeline, answer):
     assert response.status_code == 200
     assert response.json()["found"] is False
     assert response.json()["citations"] == []
+    assert response.json()["review"] is None
+    assert fake_pipeline.verifier_calls == 0
+
+
+def test_unsupported_answer_uses_fallback(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+    fake_pipeline.verifier_reply = '{"supported": false, "reason": "The claim is not supported."}'
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "question": "What is recommended?",
+        "found": False,
+        "answer": pipeline.FALLBACK,
+        "citations": [],
+        "review": {"supported": False, "reason": "The claim is not supported."},
+    }
+
+
+def test_garbage_verifier_reply_uses_fallback(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+    fake_pipeline.verifier_reply = "garbage"
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.status_code == 200
+    assert response.json()["found"] is False
+    assert response.json()["answer"] == pipeline.FALLBACK
+    assert response.json()["citations"] == []
+    assert response.json()["review"]["supported"] is False
+
+
+def test_verifier_error_uses_fallback(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+    fake_pipeline.verifier_error = RuntimeError("Verifier unavailable")
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.status_code == 200
+    assert response.json()["found"] is False
+    assert response.json()["answer"] == pipeline.FALLBACK
+    assert response.json()["citations"] == []
+    assert response.json()["review"]["supported"] is False
 
 
 @pytest.mark.parametrize("question", ["", "   "])

@@ -8,10 +8,13 @@ from dotenv import load_dotenv
 from portkey_ai import Portkey
 
 from llama_cloud_retriever import LlamaCloudRetriever
+from trauma_copilot.pipeline.verify import verify_answer
 
 
 FALLBACK = "No applicable recommendation was identified in the EAST guidelines."
-MODEL = "@zotgpt-api-bedrock-mantle/google.gemma-4-26b-a4b"
+GENERATOR_MODEL = "@zotgpt-api-gemini/gemini-3.8-flash"
+GENERATOR_REASONING = "low"
+GENERATOR_MAX_TOKENS = 2000
 
 
 @lru_cache(maxsize=1)
@@ -46,14 +49,19 @@ def answer_question(question: str) -> dict:
         f"If the answer is not contained within the context, you must explicitly state: '{FALLBACK}'\n\n"
         f"Context:\n{context_text}"
     )
-    response = _get_portkey_client().chat.completions.create(
-        model=MODEL,
-        messages=[
+    portkey_client = _get_portkey_client()
+    generator_args = {
+        "model": GENERATOR_MODEL,
+        "messages": [
             {"role": "system", "content": system_message},
             {"role": "user", "content": question},
         ],
-        temperature=0,
-    )
+        "temperature": 0,
+        "max_completion_tokens": GENERATOR_MAX_TOKENS,
+    }
+    if GENERATOR_REASONING is not None:
+        generator_args["reasoning_effort"] = GENERATOR_REASONING
+    response = portkey_client.chat.completions.create(**generator_args)
     answer_text = response.choices[0].message.content
     citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
     cited_numbers = {
@@ -71,9 +79,16 @@ def answer_question(question: str) -> dict:
         if number in cited_numbers
     ]
     found = FALLBACK not in answer_text and bool(citations)
+    # Only real answers get checked. The fallback makes no claims.
+    review = verify_answer(portkey_client, question, answer_text, context_text) if found else None
+    if review is not None and not review["supported"]:
+        found = False
+        answer_text = FALLBACK
+        citations = []
     return {
         "question": question,
         "found": found,
         "answer": answer_text,
         "citations": citations if found else [],
+        "review": review,
     }
