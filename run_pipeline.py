@@ -7,11 +7,12 @@ from llama_cloud_retriever import LlamaCloudRetriever
 # 1. Load keys from .env
 load_dotenv()
 
-# 2. Initialize the LlamaCloud Retriever (Jared's script)
-retriever = LlamaCloudRetriever()
-
-# 3. Initialize ZotGPT through Portkey
+# 2. Initialize ZotGPT through Portkey FIRST
 portkey_client = Portkey(api_key=os.environ.get("PORTKEY_API_KEY"))
+
+# 3. Initialize the LlamaCloud Retriever with the client passed in
+retriever = LlamaCloudRetriever(portkey_client=portkey_client)
+
 
 def run_query_pipeline(user_question: str):
     print(f"\n--- Question: {user_question} ---")
