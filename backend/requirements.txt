@@ -1,6 +1,7 @@
 llama-cloud
 python-dotenv
 pytest
+httpx
 fastapi
 uvicorn[standard]
 portkey-ai
