@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 
 const examples = [
-  'What is the protocol for VTE prophylaxis?',
-  'When is nonoperative management appropriate?',
-  'What do the guidelines say about pediatric burn care?',
+  'Should TEG or ROTEM guide transfusion in bleeding trauma patients?',
+  'Should older adults with a hip fracture get orthogeriatric care?',
+  'Can penetrating colon injuries be repaired primarily?',
 ]
 
 type QuestionFormProps = {
