@@ -248,3 +248,74 @@ class LlamaCloudRetriever:
                 break
 
         return alternatives
+
+    def reciprocal_rank_fusion(self, result_lists: list[list[dict]], rrf_k: int = 60) -> list[dict]:
+        """
+        Fuse ranked retrieval results using Reciprocal Rank Fusion.
+
+        :param result_lists: One ranked list per query
+        :param rrf_k: RRF smoothing constant
+        :return: Deduplicated results sorted by RRF score
+        """
+        if rrf_k < 0:
+            raise ValueError("rrf_k cannot be negative.")
+
+        fused = {}
+
+        for results in result_lists:
+            for rank, result in enumerate(results, start=1):
+                # Prefer stable chunk identifiers when available.
+                content = result.get("content") or ""
+                key = (
+                    result.get("source_file_id"),
+                    result.get("page_range_start"),
+                    result.get("page_range_end"),
+                    result.get("chunk_index"),
+                )
+
+                # Fall back to content when location metadata is missing.
+                if all(value is None for value in key):
+                    key = ("content", content.strip())
+
+                if key not in fused:
+                    fused[key] = {
+                        **result,
+                        "rrf_score": 0.0,
+                        "matched_queries": 0,
+                    }
+
+                fused[key]["rrf_score"] += 1.0 / (rrf_k + rank)
+                fused[key]["matched_queries"] += 1
+
+        ranked = sorted(
+            fused.values(),
+            key=lambda item: item["rrf_score"],
+            reverse=True,
+        )
+
+        for rank, result in enumerate(ranked, start=1):
+            result["rrf_rank"] = rank
+
+        return ranked
+
+    def retrieve_with_rrf(self, query: str, k: int = 5, num_queries: int = 3, rrf_k: int = 60) -> list[dict]:
+        """
+        Expand the query, retrieve results for each query, and fuse them using RRF.
+
+        :param query: Original user query
+        :param k: Number of chunks to retrieve per query
+        :param num_queries: Number of alternative queries to generate
+        :param rrf_k: RRF smoothing constant
+        :return: Ranked, deduplicated context chunks
+        """
+        if k < 1:
+            raise ValueError("k must be at least 1.")
+
+        queries = self.expand_query(query, num_queries=num_queries)
+
+        result_lists = [
+            self.retrieve(expanded_query, k=k)
+            for expanded_query in queries
+        ]
+
+        return queries, self.reciprocal_rank_fusion(result_lists, rrf_k=rrf_k)

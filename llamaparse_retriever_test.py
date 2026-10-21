@@ -14,6 +14,10 @@ retriever = LlamaCloudRetriever(portkey_client=portkey_client)
 
 query = "What are the recommendations for blunt aortic injury?"
 
+print("="*50)
+print("="*20 + "(Basic Retrieve)" + "="*20)
+print("="*50)
+
 # Retrieve 1 result for the given query
 results = retriever.retrieve(query=query, k=1)
 
@@ -35,15 +39,48 @@ print("="*50)
 print("="*20 + "Results (All Fields)" + "="*20)
 print("="*50)
 
-for result in results:
+for i, result in enumerate(results):
     print("(Result" + str(i + 1) + ")")
     for field, value in result.items():
         if field == "content":
-            print(f"{field}: {value[0:300]}")
+            print(f"{field}: {value[0:100]}")
             continue
         print(f"{field}: {value}")
     print("-" * 50)
     print("=========================================")
+
+print("="*50)
+print("="*20 + "(Retrieve with RRF)" + "="*20)
+print("="*50)
+
+alternate_queries, results = retriever.retrieve_with_rrf(query=query, k=5, num_queries=3)
+
+# Print alternate queries
+print("="*50)
+print("="*20 + "Alternate Queries Generated" + "="*20)
+print("="*50)
+
+print("Original Query: "+query)
+
+for n, alternate_query in enumerate(alternate_queries):
+    print("Alternate Query " + str(n+1) + ": " + alternate_query)
+
+
+# Print all fields for the results
+print("="*50)
+print("="*20 + "Results (All Fields)" + "="*20)
+print("="*50)
+
+for i, result in enumerate(results):
+    print("(Result" + str(i + 1) + ")")
+    for field, value in result.items():
+        if field == "content":
+            print(f"{field}: {value[0:100]}")
+            continue
+        print(f"{field}: {value}")
+    print("-" * 50)
+    print("=========================================")
+
 
 # Now, grab the image bits associated with a result.
 # The 'attachment_info' field of a result will look something like this:
@@ -65,7 +102,7 @@ attachment = results[0].get("attachments")[0]
 image_bits = retriever.get_image_data_url(attachment)
 
 # We can now pass the image bits directly to an LLM. Here is an example usage
-response = portkey.chat.completions.create(
+response = portkey_client.chat.completions.create(
     model="@zotgpt-api-bedrock-mantle/google.gemma-4-26b-a4b",
     messages=[
         {
