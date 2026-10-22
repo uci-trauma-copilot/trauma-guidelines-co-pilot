@@ -1,7 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from trauma_copilot.api.routes.ask import router as ask_router
 from trauma_copilot.api.routes.health import router as health_router
@@ -28,3 +30,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Trauma Guidelines Co-Pilot", lifespan=lifespan)
 app.include_router(ask_router)
 app.include_router(health_router)
+
+# Serve the built React app. Mounted last so /api/* routes take priority.
+FRONTEND_DIST = Path(__file__).resolve().parents[4] / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

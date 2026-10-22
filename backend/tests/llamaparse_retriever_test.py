@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from llama_cloud_retriever import LlamaCloudRetriever
+# from backend.src.trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
+from trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
 
 # Initialize portkey client
 portkey_client = Portkey(api_key = os.environ.get("PORTKEY_API_KEY"))

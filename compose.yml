@@ -7,7 +7,8 @@ services:
     env_file:
       - .env
     volumes:
-      - .:/workspace
+      - ./backend/src:/workspace/backend/src
+      - ./backend/scripts:/workspace/backend/scripts
     init: true
     ports:
       - "127.0.0.1:8000:8000"
@@ -18,4 +19,3 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-
