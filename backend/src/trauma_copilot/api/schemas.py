@@ -13,8 +13,14 @@ class Citation(BaseModel):
     page_number: int
 
 
+class Review(BaseModel):
+    supported: bool
+    reason: str
+
+
 class Answer(BaseModel):
     question: str
     found: bool
     answer: str
     citations: list[Citation]
+    review: Review | None = None
