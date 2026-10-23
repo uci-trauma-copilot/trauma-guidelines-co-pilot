@@ -20,7 +20,9 @@ def verify_answer(client, question: str, answer: str, numbered_context: str) -> 
                 "You are a strict grounding judge. Check that the answer addresses the "
                 "question and that every claim in the answer is backed by the numbered "
                 "passage cited for that claim. If any claim is not backed by its cited "
-                "passage, mark the answer unsupported. Do not rewrite the answer. "
+                "passage, mark the answer unsupported. Every passage comes from an EAST "
+                "practice management guideline, so attributing a claim to EAST is not "
+                "itself an unsupported claim. Do not rewrite the answer. "
                 'Return JSON only: {"supported": true|false, "reason": "<one sentence>"}.'
             ),
         },
