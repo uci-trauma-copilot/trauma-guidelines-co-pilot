@@ -7,7 +7,9 @@ from functools import lru_cache
 from dotenv import load_dotenv
 from portkey_ai import Portkey
 
-from llama_cloud_retriever import LlamaCloudRetriever
+# from backend.src.trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
+
+from trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
 from trauma_copilot.pipeline.verify import verify_answer
 
 
