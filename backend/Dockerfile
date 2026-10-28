@@ -11,7 +11,8 @@ FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/workspace/backend/src
+    PYTHONPATH=/workspace/backend/src \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /workspace
 
