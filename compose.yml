@@ -8,6 +8,7 @@ services:
       - .env
     volumes:
       - ./backend/src:/workspace/backend/src
+      - ./backend/scripts:/workspace/backend/scripts
       - ./backend/tests:/workspace/backend/tests
     init: true
     ports:
