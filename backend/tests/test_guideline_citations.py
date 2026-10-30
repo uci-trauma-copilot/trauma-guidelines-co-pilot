@@ -3,7 +3,7 @@
 This calls the real LlamaCloud and ZotGPT APIs, so it is skipped when the API keys are not set.
 
 Run:
-    docker compose exec backend pytest backend/tests/test_guideline_citations.py -s -p no:cacheprovider
+    docker compose exec backend pytest backend/tests/test_guideline_citations.py -s
 """
 
 import os
@@ -72,6 +72,15 @@ SAMPLES = [
 def normalize(title: str) -> str:
     """Compare titles without case, '.pdf', or extra spaces."""
     return " ".join(re.sub(r"\.pdf$", "", title, flags=re.IGNORECASE).casefold().split())
+
+
+API_KEYS = ("PORTKEY_API_KEY", "LLAMA_CLOUD_API_KEY", "LLAMA_CLOUD_INDEX_ID")
+
+
+@pytest.mark.skipif(
+    not all(os.environ.get(key) for key in API_KEYS),
+    reason="Needs PORTKEY_API_KEY, LLAMA_CLOUD_API_KEY, and LLAMA_CLOUD_INDEX_ID",
+)
 
 def test_answers_cite_expected_guideline():
     correct = 0
