@@ -2,12 +2,17 @@
 
 This calls the real LlamaCloud and ZotGPT APIs, so it is skipped when the API keys are not set.
 
+Each run saves every question's generated answer to backend/tests/results/guideline_citations_<timestamp>.csv.
+
 Run:
     docker compose exec backend pytest backend/tests/test_guideline_citations.py -s
 """
 
+import csv
 import os
 import re
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 from dotenv import load_dotenv
@@ -18,7 +23,8 @@ from trauma_copilot.pipeline.answer import answer_question
 load_dotenv()
 
 # (question, guideline the answer should cite)
-# None means no indexed guideline covers it, so the app should say no recommendation was found.
+# The guideline matches when all its words appear in a cited title, so the year or ".pdf" can be left out.
+# None means no guideline covers it, so the app should say no recommendation was found.
 SAMPLES = [
     (
         "I have a patient with a traumatic brain injury and is intubated and sedated. A CT of the cervical "
@@ -35,9 +41,7 @@ SAMPLES = [
     (
         "A patient with a small SAH after a ground level fall normally takes Eliquis at home for atrial "
         "fibrillation. If a CT head at 24 hours is stable when should home Eliquis be resumed?",
-        # Expected guideline: "Geriatric Trauma, Evaluation and Management of" (archived on EAST).
-        # It is not indexed yet. Replace None with its title once it is added.
-        None,
+        "Geriatric Trauma, Evaluation and Management",
     ),
     (
         "I have a 20 year old patient sustaining a motor vehicle collision that lost pulses in the ambulance "
@@ -49,10 +53,7 @@ SAMPLES = [
         "I have a 14 year old patient who sustained a gunshot wound to the left chest that lost pulses in "
         "the ambulance 1 minute prior arrival to the trauma bay. There are currently no signs of life on "
         "presentation (PEA arrest). Do I perform a thoracotomy?",
-        # Expected guideline: "Emergency Department Thoracotomy in Children: A PTS, WTA, and EAST
-        # Systematic Review and Practice Management Guideline 2022". It is not indexed yet
-        # (no PDF download). Replace None with its title once it is added.
-        None,
+        "Emergency Department Thoracotomy in Children",
     ),
     (
         "I have a 36 year old patient with a BCVI grade III injury of the left internal carotid artery after "
@@ -69,9 +70,18 @@ SAMPLES = [
 ]
 
 
+RESULTS_DIR = Path(__file__).resolve().parent / "results"
+
+
 def normalize(title: str) -> str:
-    """Compare titles without case, '.pdf', or extra spaces."""
-    return " ".join(re.sub(r"\.pdf$", "", title, flags=re.IGNORECASE).casefold().split())
+    """Compare titles without case, '.pdf', punctuation, or extra spaces."""
+    title = re.sub(r"\.pdf$", "", title, flags=re.IGNORECASE).casefold()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", title).split())
+
+
+def cites(expected: str, cited: list[str]) -> bool:
+    """True when the expected guideline's words appear in one of the cited titles."""
+    return any(normalize(expected) in normalize(title) for title in cited)
 
 
 API_KEYS = ("PORTKEY_API_KEY", "LLAMA_CLOUD_API_KEY", "LLAMA_CLOUD_INDEX_ID")
@@ -81,21 +91,38 @@ API_KEYS = ("PORTKEY_API_KEY", "LLAMA_CLOUD_API_KEY", "LLAMA_CLOUD_INDEX_ID")
     not all(os.environ.get(key) for key in API_KEYS),
     reason="Needs PORTKEY_API_KEY, LLAMA_CLOUD_API_KEY, and LLAMA_CLOUD_INDEX_ID",
 )
-
 def test_answers_cite_expected_guideline():
-    correct = 0
-    for question, expected in SAMPLES:
-        result = answer_question(question)
-        cited = [citation["doc_title"] for citation in result["citations"]]
-        if expected is None:
-            is_correct = not result["found"]
-        else:
-            is_correct = result["found"] and normalize(expected) in {normalize(title) for title in cited}
-        correct += is_correct
+    RESULTS_DIR.mkdir(exist_ok=True)
+    csv_path = RESULTS_DIR / f"guideline_citations_{datetime.now():%Y%m%d-%H%M%S}.csv"
 
-        print(f"\n{'CORRECT' if is_correct else 'WRONG'}: {question[:100]}...")
-        print(f"  expected: {expected or 'no recommendation found'}")
-        print(f"  cited:    {', '.join(cited) or 'nothing'}")
+    correct = 0
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(["id", "result", "expected_guideline", "cited_guidelines", "answer", "question"])
+
+        for number, (question, expected) in enumerate(SAMPLES, start=1):
+            result = answer_question(question)
+            cited = list(dict.fromkeys(citation["doc_title"] for citation in result["citations"]))
+            if expected is None:
+                is_correct = not result["found"]
+            else:
+                is_correct = result["found"] and cites(expected, cited)
+            correct += is_correct
+
+            writer.writerow([
+                f"Q{number}",
+                "CORRECT" if is_correct else "WRONG",
+                expected or "no recommendation found",
+                "; ".join(cited) or "nothing",
+                " ".join(result["answer"].replace("**", "").split()),
+                question,
+            ])
+            f.flush()  # Keep finished rows even if a later question fails.
+
+            print(f"\nQ{number} {'CORRECT' if is_correct else 'WRONG'}: {question[:100]}...")
+            print(f"  expected: {expected or 'no recommendation found'}")
+            print(f"  cited:    {', '.join(cited) or 'nothing'}")
 
     print(f"\nCorrectness: {correct}/{len(SAMPLES)} ({correct / len(SAMPLES):.0%})")
+    print(f"Answers saved to {csv_path}")
     assert correct == len(SAMPLES), f"{len(SAMPLES) - correct} answer(s) did not match the expected guideline"
