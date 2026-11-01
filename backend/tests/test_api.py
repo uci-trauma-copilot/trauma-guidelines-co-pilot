@@ -1,5 +1,6 @@
 """Tests for the guideline answer API."""
 
+import json
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -175,6 +176,53 @@ def test_pipeline_error_returns_502(monkeypatch):
 
     assert response.status_code == 502
     assert response.json() == {"detail": "Unable to answer the question."}
+
+
+def stream_lines(question):
+    response = client.post("/api/ask/stream", json={"question": question})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/x-ndjson")
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def test_stream_sends_each_step_then_the_answer(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+
+    lines = stream_lines("What is recommended?")
+
+    assert lines[:3] == [{"step": "searching"}, {"step": "writing"}, {"step": "verifying"}]
+    assert lines[3]["found"] is True
+    assert lines[3]["citations"] == [{"n": 1, "doc_title": "First", "page_number": 2}]
+    assert len(lines) == 4
+
+
+def test_stream_skips_verifying_for_the_fallback(fake_pipeline):
+    fake_pipeline.answer = pipeline.FALLBACK
+
+    lines = stream_lines("What about burns?")
+
+    assert lines[:2] == [{"step": "searching"}, {"step": "writing"}]
+    assert lines[2]["found"] is False
+    assert fake_pipeline.verifier_calls == 0
+
+
+def test_stream_reports_a_pipeline_error_in_the_stream(monkeypatch):
+    def fail(question, on_step=None):
+        on_step("searching")
+        raise RuntimeError("secret key value")
+
+    ask_route = import_module("trauma_copilot.api.routes.ask")
+    monkeypatch.setattr(ask_route, "answer_question", fail)
+
+    lines = stream_lines("What is recommended?")
+
+    assert lines == [{"step": "searching"}, {"error": "Unable to answer the question."}]
+
+
+def test_stream_rejects_an_empty_question():
+    response = client.post("/api/ask/stream", json={"question": "   "})
+
+    assert response.status_code == 422
 
 
 def test_health_returns_ok():
