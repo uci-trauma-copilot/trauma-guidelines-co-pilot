@@ -97,7 +97,7 @@ describe('guideline search', () => {
     expect(screen.getByRole('button', { name: 'View source 2' })).toBeTruthy()
     expect(screen.getByText('Page 4')).toBeTruthy()
     expect(screen.getByText('Page 5')).toBeTruthy()
-    expect(fetchMock).toHaveBeenCalledWith('/api/ask', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/ask/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: 'What is the protocol for VTE prophylaxis?' }),
@@ -144,5 +144,35 @@ describe('guideline search', () => {
     expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({
       question: 'What is the protocol for VTE prophylaxis?',
     }))
+  })
+
+  it('shows each pipeline step while the answer is on its way', async () => {
+    let finish = () => {}
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const encoder = new TextEncoder()
+        controller.enqueue(encoder.encode('{"step": "searching"}\n{"step": "verifying"}\n'))
+        finish = () => {
+          controller.enqueue(encoder.encode(`${JSON.stringify(foundAnswer)}\n`))
+          controller.close()
+        }
+      },
+    })
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }))
+    await submitQuestion('What is the protocol for VTE prophylaxis?')
+
+    expect(await screen.findByText('Verifying answer…')).toBeTruthy()
+    finish()
+    expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeTruthy()
+    expect(screen.queryByText('Verifying answer…')).toBeNull()
+  })
+
+  it('shows the error callout when the stream reports a failure', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{"step": "searching"}\n{"error": "Unable to answer the question."}\n', {
+      status: 200,
+    }))
+    await submitQuestion('What is the protocol for VTE prophylaxis?')
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
   })
 })

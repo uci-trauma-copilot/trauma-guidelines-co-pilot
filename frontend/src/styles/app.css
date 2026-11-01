@@ -524,10 +524,21 @@
   line-height: 1.65;
 }
 
+.status-step {
+  margin: 22px 0 0;
+  color: var(--gray-700);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
 .skeleton {
   display: grid;
   gap: 13px;
   padding: 29px 0 7px;
+}
+
+.status-step + .skeleton {
+  padding-top: 14px;
 }
 
 .skeleton span {

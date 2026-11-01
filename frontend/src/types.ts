@@ -5,6 +5,8 @@ export type Citation = {
   image_url?: string
 }
 
+export type Step = 'searching' | 'writing' | 'verifying'
+
 export type Answer = {
   question: string
   found: boolean
