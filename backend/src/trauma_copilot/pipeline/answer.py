@@ -2,6 +2,7 @@
 
 import os
 import re
+from collections.abc import Callable
 from functools import lru_cache
 
 from dotenv import load_dotenv
@@ -33,11 +34,20 @@ def _get_portkey_client() -> Portkey:
     return Portkey(api_key=os.environ.get("PORTKEY_API_KEY"))
 
 
-def answer_question(question: str) -> dict:
-    """Return an answer and only the guideline passages it cites."""
+def answer_question(question: str, on_step: Callable[[str], None] | None = None) -> dict:
+    """Return an answer and only the guideline passages it cites.
+
+    on_step, if given, is called with "searching", "writing" and "verifying"
+    as each stage starts, so the UI can show progress.
+    """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
 
+    def step(name: str) -> None:
+        if on_step is not None:
+            on_step(name)
+
+    step("searching")
     retrieved_data = _get_retriever().retrieve(query=question, k=5)
     context_docs = [chunk for chunk in retrieved_data if chunk.get("content")]
     context_text = "\n\n".join(
@@ -63,6 +73,7 @@ def answer_question(question: str) -> dict:
     }
     if GENERATOR_REASONING is not None:
         generator_args["reasoning_effort"] = GENERATOR_REASONING
+    step("writing")
     response = portkey_client.chat.completions.create(**generator_args)
     answer_text = response.choices[0].message.content
     citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
@@ -82,7 +93,10 @@ def answer_question(question: str) -> dict:
     ]
     found = FALLBACK not in answer_text and bool(citations)
     # Only real answers get checked. The fallback makes no claims.
-    review = verify_answer(portkey_client, question, answer_text, context_text) if found else None
+    review = None
+    if found:
+        step("verifying")
+        review = verify_answer(portkey_client, question, answer_text, context_text)
     if review is not None and not review["supported"]:
         found = False
         answer_text = FALLBACK

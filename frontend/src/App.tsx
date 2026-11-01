@@ -4,7 +4,7 @@ import { AnswerCard } from './components/AnswerCard'
 import { Header } from './components/Header'
 import { QuestionForm } from './components/QuestionForm'
 import { SourcesPanel } from './components/SourcesPanel'
-import type { Answer } from './types'
+import type { Answer, Step } from './types'
 
 const peterFiles = import.meta.glob<string>('./assets/peter-lab-coat.png', {
   eager: true,
@@ -19,6 +19,7 @@ export default function App() {
   const [selectedCitation, setSelectedCitation] = useState<number | null>(null)
   const [error, setError] = useState(false)
   const [lastQuestion, setLastQuestion] = useState('')
+  const [step, setStep] = useState<Step | null>(null)
 
   async function handleSubmit(question: string) {
     setLastQuestion(question)
@@ -26,8 +27,9 @@ export default function App() {
     setAnswer(null)
     setSelectedCitation(null)
     setError(false)
+    setStep(null)
     try {
-      const result = await ask(question)
+      const result = await ask(question, setStep)
       setAnswer(result)
     } catch {
       setError(true)
@@ -57,7 +59,7 @@ export default function App() {
         )}
         {(answer || isLoading) && (
           <div className="results-layout">
-            <AnswerCard answer={answer} isLoading={isLoading} onCitationSelect={setSelectedCitation} />
+            <AnswerCard answer={answer} isLoading={isLoading} step={step} onCitationSelect={setSelectedCitation} />
             {answer?.found && (
               <SourcesPanel
                 citations={answer.citations}

@@ -1,10 +1,17 @@
 import type { ReactNode } from 'react'
-import type { Answer } from '../types'
+import type { Answer, Step } from '../types'
 
 type AnswerCardProps = {
   answer: Answer | null
   isLoading: boolean
+  step?: Step | null
   onCitationSelect: (n: number) => void
+}
+
+const STEP_LABELS: Record<Step, string> = {
+  searching: 'Searching guidelines',
+  writing: 'Writing answer',
+  verifying: 'Verifying answer',
 }
 
 function renderInline(text: string, answer: Answer, onSelect: (n: number) => void): ReactNode[] {
@@ -84,7 +91,7 @@ function renderMarkdown(text: string, answer: Answer, onSelect: (n: number) => v
   return blocks
 }
 
-export function AnswerCard({ answer, isLoading, onCitationSelect }: AnswerCardProps) {
+export function AnswerCard({ answer, isLoading, step = null, onCitationSelect }: AnswerCardProps) {
   if (!answer && !isLoading) return null
 
   return (
@@ -97,12 +104,15 @@ export function AnswerCard({ answer, isLoading, onCitationSelect }: AnswerCardPr
         {answer?.found && <span className="grounded-badge">EAST sources</span>}
       </div>
       {isLoading ? (
-        <div className="skeleton" role="status" aria-label="Searching guidelines">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
+        <div role="status" aria-live="polite" aria-label={STEP_LABELS[step ?? 'searching']}>
+          <p className="status-step">{STEP_LABELS[step ?? 'searching']}…</p>
+          <div className="skeleton" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
       ) : answer?.found ? (
         <div className="answer-content">
