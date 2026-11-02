@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import type { Step } from '../types'
 
 const examples = [
   'Should older adults with a hip fracture get orthogeriatric care?',
@@ -9,9 +10,16 @@ const examples = [
 type QuestionFormProps = {
   onSubmit: (question: string) => void
   isLoading: boolean
+  step?: Step | null
 }
 
-export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
+const BUTTON_LABELS: Record<Step, string> = {
+  searching: 'Searching...',
+  writing: 'Writing...',
+  verifying: 'Verifying...',
+}
+
+export function QuestionForm({ onSubmit, isLoading, step = null }: QuestionFormProps) {
   const [question, setQuestion] = useState('')
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +58,7 @@ export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
           <div className="input-actions">
             <span className="keyboard-hint">Enter to ask · Shift+Enter for a new line</span>
             <button className="submit-button" type="submit" disabled={!question.trim() || isLoading}>
-              {isLoading ? 'Searching...' : 'Ask question'}
+              {isLoading ? BUTTON_LABELS[step ?? 'searching'] : 'Ask question'}
               <span aria-hidden="true">→</span>
             </button>
           </div>
