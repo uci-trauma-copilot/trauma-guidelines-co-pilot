@@ -43,7 +43,7 @@ export default function App() {
       <Header />
       <main className="main-content">
         <div className="question-row">
-          <QuestionForm onSubmit={handleSubmit} isLoading={isLoading} />
+          <QuestionForm onSubmit={handleSubmit} isLoading={isLoading} step={step} />
           {/* Add src/assets/peter-lab-coat.png to show Peter here. */}
           {peterUrl && (
             <img className="peter" src={peterUrl} alt="" aria-hidden="true" />

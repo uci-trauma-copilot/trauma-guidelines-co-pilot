@@ -162,9 +162,11 @@ describe('guideline search', () => {
     await submitQuestion('What is the protocol for VTE prophylaxis?')
 
     expect(await screen.findByText('Verifying answer…')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Verifying\.\.\./ })).toBeTruthy()
     finish()
     expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeTruthy()
     expect(screen.queryByText('Verifying answer…')).toBeNull()
+    expect(screen.getByRole('button', { name: /Ask question/ })).toBeTruthy()
   })
 
   it('shows the error callout when the stream reports a failure', async () => {
