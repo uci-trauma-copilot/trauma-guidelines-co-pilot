@@ -12,6 +12,7 @@ from trauma_copilot.api.main import app
 
 pipeline = import_module("trauma_copilot.pipeline.answer")
 verify = import_module("trauma_copilot.pipeline.verify")
+model_call = import_module("trauma_copilot.pipeline.model_call")
 client = TestClient(app)
 SUPPORTED_REVIEW = {"supported": True, "reason": "The cited passages support the answer."}
 
@@ -34,9 +35,11 @@ def fake_pipeline(monkeypatch):
         verifier_reply = '{"supported": true, "reason": "The cited passages support the answer."}'
         verifier_error = None
         verifier_calls = 0
+        generator_failures = 0
 
         def create(self, **kwargs):
             assert kwargs["temperature"] == 0
+            assert kwargs["timeout"] == model_call.MODEL_TIMEOUT_SECONDS
             if "grounding judge" in kwargs["messages"][0]["content"]:
                 self.verifier_calls += 1
                 assert kwargs["model"] == verify.VERIFIER_MODEL
@@ -50,13 +53,19 @@ def fake_pipeline(monkeypatch):
                 assert kwargs["max_completion_tokens"] == pipeline.GENERATOR_MAX_TOKENS
                 assert kwargs["reasoning_effort"] == pipeline.GENERATOR_REASONING
                 assert "[3] Third.pdf, page 9" in kwargs["messages"][0]["content"]
+                if self.generator_failures:
+                    self.generator_failures -= 1
+                    raise TimeoutError("Model call timed out")
                 content = self.answer
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
             )
 
     completions = FakeCompletions()
-    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=completions),
+        openai_client=SimpleNamespace(),
+    )
     monkeypatch.setattr(pipeline, "LlamaCloudRetriever", FakeRetriever)
     monkeypatch.setattr(pipeline, "Portkey", lambda **kwargs: fake_client)
     pipeline._get_retriever.cache_clear()
@@ -156,6 +165,37 @@ def test_verifier_error_uses_fallback(fake_pipeline):
     assert response.json()["answer"] == pipeline.FALLBACK
     assert response.json()["citations"] == []
     assert response.json()["review"]["supported"] is False
+
+
+def test_generator_timeout_retries_once_and_shows_the_step(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+    fake_pipeline.generator_failures = 1
+    steps = []
+
+    result = pipeline.answer_question("What is recommended?", on_step=steps.append)
+
+    assert steps == ["searching", "writing", "retrying", "verifying"]
+    assert result["found"] is True
+
+
+def test_second_generator_timeout_reaches_the_caller(fake_pipeline):
+    fake_pipeline.generator_failures = 2
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.status_code == 502
+
+
+def test_verifier_retries_once_before_the_fallback(fake_pipeline):
+    fake_pipeline.answer = "Use the first passage [1]."
+    fake_pipeline.verifier_error = TimeoutError("Model call timed out")
+    steps = []
+
+    result = pipeline.answer_question("What is recommended?", on_step=steps.append)
+
+    assert steps == ["searching", "writing", "verifying", "retrying"]
+    assert fake_pipeline.verifier_calls == 2
+    assert result["answer"] == pipeline.FALLBACK
 
 
 @pytest.mark.parametrize("question", ["", "   "])
