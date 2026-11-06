@@ -12,6 +12,7 @@ const STEP_LABELS: Record<Step, string> = {
   searching: 'Searching guidelines',
   writing: 'Writing answer',
   verifying: 'Verifying answer',
+  retrying: 'Taking longer than usual, retrying',
 }
 
 function renderInline(text: string, answer: Answer, onSelect: (n: number) => void): ReactNode[] {

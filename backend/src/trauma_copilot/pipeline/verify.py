@@ -2,6 +2,9 @@
 
 import json
 import logging
+from collections.abc import Callable
+
+from trauma_copilot.pipeline.model_call import create_with_retry
 
 
 VERIFIER_MODEL = "@zotgpt-api-bedrock/us.anthropic.claude-sonnet-5-5"
@@ -11,7 +14,13 @@ VERIFIER_MAX_TOKENS = 2000
 logger = logging.getLogger("trauma_copilot.verify")
 
 
-def verify_answer(client, question: str, answer: str, numbered_context: str) -> dict:
+def verify_answer(
+    client,
+    question: str,
+    answer: str,
+    numbered_context: str,
+    on_retry: Callable[[], None] | None = None,
+) -> dict:
     """Return whether each answer claim is grounded in its citation."""
     messages = [
         {
@@ -43,7 +52,7 @@ def verify_answer(client, question: str, answer: str, numbered_context: str) -> 
         }
         if VERIFIER_REASONING is not None:
             verifier_args["reasoning_effort"] = VERIFIER_REASONING
-        response = client.chat.completions.create(**verifier_args)
+        response = create_with_retry(client, on_retry=on_retry, **verifier_args)
         content = response.choices[0].message.content.strip()
         if content.startswith("```"):
             content = content.split("\n", 1)[-1].rsplit("```", 1)[0].strip()

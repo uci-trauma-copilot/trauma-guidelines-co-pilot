@@ -1,7 +1,9 @@
 """Answer questions using retrieved EAST guideline passages."""
 
+import logging
 import os
 import re
+import time
 from collections.abc import Callable
 from functools import lru_cache
 
@@ -11,8 +13,11 @@ from portkey_ai import Portkey
 # from backend.src.trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
 
 from trauma_copilot.retrieval.llama_cloud_retriever import LlamaCloudRetriever
+from trauma_copilot.pipeline.model_call import create_with_retry
 from trauma_copilot.pipeline.verify import verify_answer
 
+
+logger = logging.getLogger("trauma_copilot.answer")
 
 FALLBACK = "No applicable recommendation was identified in the EAST guidelines."
 GENERATOR_MODEL = "@zotgpt-api-gemini/gemini-3.8-flash"
@@ -31,19 +36,26 @@ def _get_retriever() -> LlamaCloudRetriever:
 def _get_portkey_client() -> Portkey:
     """Create the Portkey client when the first question arrives."""
     load_dotenv()
-    return Portkey(api_key=os.environ.get("PORTKEY_API_KEY"))
+    client = Portkey(api_key=os.environ.get("PORTKEY_API_KEY"))
+    # Turn off the SDK's silent retry. create_with_retry retries so the page can show it.
+    client.openai_client.max_retries = 0
+    return client
 
 
 def answer_question(question: str, on_step: Callable[[str], None] | None = None) -> dict:
     """Return an answer and only the guideline passages it cites.
 
     on_step, if given, is called with "searching", "writing" and "verifying"
-    as each stage starts, so the UI can show progress.
+    as each stage starts, and with "retrying" when a model call is tried again,
+    so the UI can show progress.
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
 
+    started = time.monotonic()
+
     def step(name: str) -> None:
+        logger.info("Step %s at %.1f s", name, time.monotonic() - started)
         if on_step is not None:
             on_step(name)
 
@@ -74,7 +86,7 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
     if GENERATOR_REASONING is not None:
         generator_args["reasoning_effort"] = GENERATOR_REASONING
     step("writing")
-    response = portkey_client.chat.completions.create(**generator_args)
+    response = create_with_retry(portkey_client, on_retry=lambda: step("retrying"), **generator_args)
     answer_text = response.choices[0].message.content
     citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
     cited_numbers = {
@@ -96,7 +108,9 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
     review = None
     if found:
         step("verifying")
-        review = verify_answer(portkey_client, question, answer_text, context_text)
+        review = verify_answer(
+            portkey_client, question, answer_text, context_text, on_retry=lambda: step("retrying")
+        )
     if review is not None and not review["supported"]:
         found = False
         answer_text = FALLBACK

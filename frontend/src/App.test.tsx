@@ -169,6 +169,27 @@ describe('guideline search', () => {
     expect(screen.getByRole('button', { name: /Ask question/ })).toBeTruthy()
   })
 
+  it('shows when a model call is being retried', async () => {
+    let finish = () => {}
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const encoder = new TextEncoder()
+        controller.enqueue(encoder.encode('{"step": "writing"}\n{"step": "retrying"}\n'))
+        finish = () => {
+          controller.enqueue(encoder.encode(`${JSON.stringify(foundAnswer)}\n`))
+          controller.close()
+        }
+      },
+    })
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }))
+    await submitQuestion('What is the protocol for VTE prophylaxis?')
+
+    expect(await screen.findByText('Taking longer than usual, retrying…')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Retrying\.\.\./ })).toBeTruthy()
+    finish()
+    expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeTruthy()
+  })
+
   it('shows the error callout when the stream reports a failure', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"step": "searching"}\n{"error": "Unable to answer the question."}\n', {
       status: 200,

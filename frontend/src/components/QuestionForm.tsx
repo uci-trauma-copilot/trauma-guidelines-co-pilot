@@ -17,6 +17,7 @@ const BUTTON_LABELS: Record<Step, string> = {
   searching: 'Searching...',
   writing: 'Writing...',
   verifying: 'Verifying...',
+  retrying: 'Retrying...',
 }
 
 export function QuestionForm({ onSubmit, isLoading, step = null }: QuestionFormProps) {
