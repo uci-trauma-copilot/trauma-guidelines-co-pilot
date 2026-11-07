@@ -26,10 +26,10 @@ GENERATOR_MAX_TOKENS = 2000
 
 
 @lru_cache(maxsize=1)
-def _get_retriever() -> LlamaCloudRetriever:
+def _get_retriever(portkey_client: Portkey) -> LlamaCloudRetriever:
     """Create the retriever when the first question arrives."""
     load_dotenv()
-    return LlamaCloudRetriever()
+    return LlamaCloudRetriever(portkey_client=portkey_client)
 
 
 @lru_cache(maxsize=1)
@@ -59,8 +59,12 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
         if on_step is not None:
             on_step(name)
 
+    portkey_client = _get_portkey_client()
+    retriever = _get_retriever(portkey_client)
+
     step("searching")
-    retrieved_data = _get_retriever().retrieve(query=question, k=5)
+    # retrieved_data = retriever.retrieve(query=question, k=5)
+    alternate_queries, retrieved_data = retriever.retrieve_with_rrf(query=question, k=5, num_queries=3)
     context_docs = [chunk for chunk in retrieved_data if chunk.get("content")]
     context_text = "\n\n".join(
         f'[{number}] {doc.get("doc_title") or "Unknown"}, page {doc.get("page_number") or "Unknown"}\n{doc["content"]}'
@@ -73,7 +77,7 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
         f"If the answer is not contained within the context, you must explicitly state: '{FALLBACK}'\n\n"
         f"Context:\n{context_text}"
     )
-    portkey_client = _get_portkey_client()
+
     generator_args = {
         "model": GENERATOR_MODEL,
         "messages": [
