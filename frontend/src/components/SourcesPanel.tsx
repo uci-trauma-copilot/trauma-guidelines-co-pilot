@@ -46,18 +46,6 @@ export function SourcesPanel({ citations, selectedCitation, onSelect }: SourcesP
             </span>
             <span className="source-title">{citation.doc_title}</span>
             <span className="source-page">Page {citation.page_number}</span>
-            {citation.image_url ? (
-              <img className="page-image" src={citation.image_url} alt={`Page ${citation.page_number} preview`} />
-            ) : (
-              <span className="page-placeholder" aria-label="Page preview unavailable">
-                <span className="page-placeholder-sheet" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                Page preview
-              </span>
-            )}
           </button>
         ))}
       </div>
