@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from trauma_copilot.api.routes.ask import router as ask_router
 from trauma_copilot.api.routes.health import router as health_router
-from trauma_copilot.pipeline.answer import _get_portkey_client, _get_retriever
+from trauma_copilot.pipeline.answer import GUIDELINE_PDF_DIR, _get_portkey_client, _get_retriever
 
 
 logger = logging.getLogger("trauma_copilot.api.main")
@@ -30,6 +30,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Trauma Guidelines Co-Pilot", lifespan=lifespan)
 app.include_router(ask_router)
 app.include_router(health_router)
+
+# Serve the guideline PDFs so a source card can open one at its cited page.
+if GUIDELINE_PDF_DIR.is_dir():
+    app.mount("/api/guideline-pdfs", StaticFiles(directory=GUIDELINE_PDF_DIR), name="guideline-pdfs")
 
 # Serve the built React app. Mounted last so /api/* routes take priority.
 FRONTEND_DIST = Path(__file__).resolve().parents[4] / "frontend" / "dist"

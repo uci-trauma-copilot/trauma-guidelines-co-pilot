@@ -386,6 +386,7 @@
   border: 1px solid var(--gray-200);
   border-radius: 11px;
   text-align: left;
+  text-decoration: none;
   transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
 }
 
