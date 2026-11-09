@@ -23,6 +23,7 @@ FALLBACK = "No applicable recommendation was identified in the EAST guidelines."
 GENERATOR_MODEL = "@zotgpt-api-gemini/gemini-3.8-flash"
 GENERATOR_REASONING = "low"
 GENERATOR_MAX_TOKENS = 2000
+CITATION_GROUP = re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]")
 
 
 @lru_cache(maxsize=1)
@@ -40,6 +41,21 @@ def _get_portkey_client() -> Portkey:
     # Turn off the SDK's silent retry. create_with_retry retries so the page can show it.
     client.openai_client.max_retries = 0
     return client
+
+
+def _renumber_citations(answer_text: str, citations: list[dict]) -> tuple[str, list[dict]]:
+    """Number the cited sources 1, 2, 3 in the answer and the source list."""
+    new_numbers = {citation["n"]: new for new, citation in enumerate(citations, start=1)}
+
+    def renumber_group(group: re.Match) -> str:
+        return re.sub(
+            r"\d+",
+            lambda number: str(new_numbers.get(int(number.group()), number.group())),
+            group.group(),
+        )
+
+    renumbered = [{**citation, "n": new_numbers[citation["n"]]} for citation in citations]
+    return CITATION_GROUP.sub(renumber_group, answer_text), renumbered
 
 
 def answer_question(question: str, on_step: Callable[[str], None] | None = None) -> dict:
@@ -88,7 +104,7 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
     step("writing")
     response = create_with_retry(portkey_client, on_retry=lambda: step("retrying"), **generator_args)
     answer_text = response.choices[0].message.content
-    citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
+    citation_groups = CITATION_GROUP.findall(answer_text)
     cited_numbers = {
         int(number)
         for group in citation_groups
@@ -115,6 +131,9 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
         found = False
         answer_text = FALLBACK
         citations = []
+    # After the verifier, which checks the numbers against the retrieved passages.
+    if found:
+        answer_text, citations = _renumber_citations(answer_text, citations)
     return {
         "question": question,
         "found": found,

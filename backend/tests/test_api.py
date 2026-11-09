@@ -75,7 +75,7 @@ def fake_pipeline(monkeypatch):
     pipeline._get_portkey_client.cache_clear()
 
 
-def test_cited_answer_keeps_original_numbers(fake_pipeline):
+def test_cited_sources_are_numbered_in_order(fake_pipeline):
     fake_pipeline.answer = "Use the first and third passages [3] [1]."
 
     response = client.post("/api/ask", json={"question": "What is recommended?"})
@@ -84,13 +84,24 @@ def test_cited_answer_keeps_original_numbers(fake_pipeline):
     assert response.json() == {
         "question": "What is recommended?",
         "found": True,
-        "answer": fake_pipeline.answer,
+        "answer": "Use the first and third passages [2] [1].",
         "citations": [
             {"n": 1, "doc_title": "First", "page_number": 2},
-            {"n": 3, "doc_title": "Third", "page_number": 9},
+            {"n": 2, "doc_title": "Third", "page_number": 9},
         ],
         "review": SUPPORTED_REVIEW,
     }
+
+
+def test_a_lone_source_is_number_one(fake_pipeline):
+    fake_pipeline.answer = "Use the fourth passage [4]."
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.json()["answer"] == "Use the fourth passage [1]."
+    assert response.json()["citations"] == [
+        {"n": 1, "doc_title": "Fourth", "page_number": 11},
+    ]
 
 
 def test_grouped_citations_include_every_source(fake_pipeline):
@@ -102,11 +113,11 @@ def test_grouped_citations_include_every_source(fake_pipeline):
     assert response.json() == {
         "question": "What is recommended?",
         "found": True,
-        "answer": fake_pipeline.answer,
+        "answer": "Use the cited passages [2, 3] and [1].",
         "citations": [
             {"n": 1, "doc_title": "First", "page_number": 2},
             {"n": 2, "doc_title": "Second", "page_number": 7},
-            {"n": 4, "doc_title": "Fourth", "page_number": 11},
+            {"n": 3, "doc_title": "Fourth", "page_number": 11},
         ],
         "review": SUPPORTED_REVIEW,
     }
