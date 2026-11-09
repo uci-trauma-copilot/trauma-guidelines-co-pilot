@@ -2,7 +2,7 @@ export type Citation = {
   n: number
   doc_title: string
   page_number: number
-  image_url?: string
+  pdf_url?: string | null
 }
 
 export type Step = 'searching' | 'writing' | 'verifying' | 'retrying'

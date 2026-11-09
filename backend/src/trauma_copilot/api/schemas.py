@@ -11,6 +11,7 @@ class Citation(BaseModel):
     n: int
     doc_title: str
     page_number: int
+    pdf_url: str | None = None
 
 
 class Review(BaseModel):

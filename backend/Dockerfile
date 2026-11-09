@@ -21,6 +21,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 RUN useradd --create-home developer
 COPY backend/src /workspace/backend/src
+COPY east_trauma_pdfs /workspace/east_trauma_pdfs
 COPY --from=frontend /app/dist /workspace/frontend/dist
 USER developer
 

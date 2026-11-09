@@ -21,6 +21,12 @@ SUPPORTED_REVIEW = {"supported": True, "reason": "The cited passages support the
 def fake_pipeline(monkeypatch):
     """Replace external clients with local responses."""
     class FakeRetriever:
+        def __init__(self, portkey_client=None):
+            pass
+
+        def retrieve_with_rrf(self, query, k, num_queries):
+            return [query], self.retrieve(query, k)
+
         def retrieve(self, query, k):
             assert k == 5
             return [
@@ -62,10 +68,12 @@ def fake_pipeline(monkeypatch):
             )
 
     completions = FakeCompletions()
-    fake_client = SimpleNamespace(
-        chat=SimpleNamespace(completions=completions),
-        openai_client=SimpleNamespace(),
-    )
+    # A class, not a SimpleNamespace, because the cached _get_retriever hashes the client.
+    class FakeClient:
+        chat = SimpleNamespace(completions=completions)
+        openai_client = SimpleNamespace()
+
+    fake_client = FakeClient()
     monkeypatch.setattr(pipeline, "LlamaCloudRetriever", FakeRetriever)
     monkeypatch.setattr(pipeline, "Portkey", lambda **kwargs: fake_client)
     pipeline._get_retriever.cache_clear()
@@ -75,7 +83,7 @@ def fake_pipeline(monkeypatch):
     pipeline._get_portkey_client.cache_clear()
 
 
-def test_cited_answer_keeps_original_numbers(fake_pipeline):
+def test_cited_sources_are_numbered_in_order(fake_pipeline):
     fake_pipeline.answer = "Use the first and third passages [3] [1]."
 
     response = client.post("/api/ask", json={"question": "What is recommended?"})
@@ -84,13 +92,44 @@ def test_cited_answer_keeps_original_numbers(fake_pipeline):
     assert response.json() == {
         "question": "What is recommended?",
         "found": True,
-        "answer": fake_pipeline.answer,
+        "answer": "Use the first and third passages [2] [1].",
         "citations": [
-            {"n": 1, "doc_title": "First", "page_number": 2},
-            {"n": 3, "doc_title": "Third", "page_number": 9},
+            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None},
+            {"n": 2, "doc_title": "Third", "page_number": 9, "pdf_url": None},
         ],
         "review": SUPPORTED_REVIEW,
     }
+
+
+def test_a_lone_source_is_number_one(fake_pipeline):
+    fake_pipeline.answer = "Use the fourth passage [4]."
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert response.json()["answer"] == "Use the fourth passage [1]."
+    assert response.json()["citations"] == [
+        {"n": 1, "doc_title": "Fourth", "page_number": 11, "pdf_url": None},
+    ]
+
+
+def test_cited_source_links_to_its_pdf_page(fake_pipeline, monkeypatch, tmp_path):
+    (tmp_path / "Third.pdf").touch()
+    monkeypatch.setattr(pipeline, "GUIDELINE_PDF_DIR", tmp_path)
+    fake_pipeline.answer = "Use the first and third passages [1] [3]."
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert [citation["pdf_url"] for citation in response.json()["citations"]] == [
+        None,
+        "/api/guideline-pdfs/Third.pdf#page=9",
+    ]
+
+
+def test_guideline_pdf_is_served():
+    response = client.get("/api/guideline-pdfs/Emergency%20Department%20Thoracotomy%20in%20Children.pdf")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
 
 
 def test_grouped_citations_include_every_source(fake_pipeline):
@@ -102,11 +141,11 @@ def test_grouped_citations_include_every_source(fake_pipeline):
     assert response.json() == {
         "question": "What is recommended?",
         "found": True,
-        "answer": fake_pipeline.answer,
+        "answer": "Use the cited passages [2, 3] and [1].",
         "citations": [
-            {"n": 1, "doc_title": "First", "page_number": 2},
-            {"n": 2, "doc_title": "Second", "page_number": 7},
-            {"n": 4, "doc_title": "Fourth", "page_number": 11},
+            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None},
+            {"n": 2, "doc_title": "Second", "page_number": 7, "pdf_url": None},
+            {"n": 3, "doc_title": "Fourth", "page_number": 11, "pdf_url": None},
         ],
         "review": SUPPORTED_REVIEW,
     }
@@ -232,7 +271,7 @@ def test_stream_sends_each_step_then_the_answer(fake_pipeline):
 
     assert lines[:3] == [{"step": "searching"}, {"step": "writing"}, {"step": "verifying"}]
     assert lines[3]["found"] is True
-    assert lines[3]["citations"] == [{"n": 1, "doc_title": "First", "page_number": 2}]
+    assert lines[3]["citations"] == [{"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None}]
     assert len(lines) == 4
 
 

@@ -386,6 +386,7 @@
   border: 1px solid var(--gray-200);
   border-radius: 11px;
   text-align: left;
+  text-decoration: none;
   transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
 }
 
@@ -396,7 +397,7 @@
 .source-card.selected {
   background: #f2f8fb;
   border-color: var(--uci-blue);
-  box-shadow: inset 3px 0 0 var(--uci-blue);
+  box-shadow: 0 0 0 1px var(--uci-blue);
 }
 
 .source-card-top {
@@ -439,52 +440,6 @@
   color: var(--gray-700);
   font-size: 0.75rem;
   font-weight: 600;
-}
-
-.page-placeholder,
-.page-image {
-  display: flex;
-  width: 100%;
-  height: 100px;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-  margin-top: 15px;
-  color: var(--gray-500);
-  background: var(--gray-50);
-  border: 1px dashed var(--gray-300);
-  border-radius: 7px;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.page-image {
-  height: auto;
-  max-height: 300px;
-  object-fit: contain;
-  border-style: solid;
-}
-
-.page-placeholder-sheet {
-  display: flex;
-  width: 31px;
-  height: 40px;
-  flex-direction: column;
-  gap: 5px;
-  padding: 11px 5px 0;
-  background: var(--white);
-  border: 1px solid var(--gray-300);
-  border-radius: 2px;
-  box-shadow: 1px 2px 3px rgba(2, 34, 68, 0.07);
-}
-
-.page-placeholder-sheet span {
-  height: 2px;
-  background: var(--gray-200);
-}
-
-.page-placeholder-sheet span:last-child {
-  width: 60%;
 }
 
 .not-found {

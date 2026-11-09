@@ -6,6 +6,8 @@ import re
 import time
 from collections.abc import Callable
 from functools import lru_cache
+from pathlib import Path
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 from portkey_ai import Portkey
@@ -23,6 +25,8 @@ FALLBACK = "No applicable recommendation was identified in the EAST guidelines."
 GENERATOR_MODEL = "@zotgpt-api-gemini/gemini-3.8-flash"
 GENERATOR_REASONING = "low"
 GENERATOR_MAX_TOKENS = 2000
+CITATION_GROUP = re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]")
+GUIDELINE_PDF_DIR = Path(__file__).resolve().parents[4] / "east_trauma_pdfs"
 
 
 @lru_cache(maxsize=1)
@@ -40,6 +44,29 @@ def _get_portkey_client() -> Portkey:
     # Turn off the SDK's silent retry. create_with_retry retries so the page can show it.
     client.openai_client.max_retries = 0
     return client
+
+
+def _pdf_url(doc_title: str, page_number: int) -> str | None:
+    """Return the link that opens a guideline at its page, if we have that PDF."""
+    file_name = f"{doc_title}.pdf"
+    if not (GUIDELINE_PDF_DIR / file_name).is_file():
+        return None
+    return f"/api/guideline-pdfs/{quote(file_name)}#page={page_number}"
+
+
+def _renumber_citations(answer_text: str, citations: list[dict]) -> tuple[str, list[dict]]:
+    """Number the cited sources 1, 2, 3 in the answer and the source list."""
+    new_numbers = {citation["n"]: new for new, citation in enumerate(citations, start=1)}
+
+    def renumber_group(group: re.Match) -> str:
+        return re.sub(
+            r"\d+",
+            lambda number: str(new_numbers.get(int(number.group()), number.group())),
+            group.group(),
+        )
+
+    renumbered = [{**citation, "n": new_numbers[citation["n"]]} for citation in citations]
+    return CITATION_GROUP.sub(renumber_group, answer_text), renumbered
 
 
 def answer_question(question: str, on_step: Callable[[str], None] | None = None) -> dict:
@@ -92,21 +119,26 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
     step("writing")
     response = create_with_retry(portkey_client, on_retry=lambda: step("retrying"), **generator_args)
     answer_text = response.choices[0].message.content
-    citation_groups = re.findall(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]", answer_text)
+    citation_groups = CITATION_GROUP.findall(answer_text)
     cited_numbers = {
         int(number)
         for group in citation_groups
         for number in re.findall(r"\d+", group)
     }
-    citations = [
-        {
-            "n": number,
-            "doc_title": re.sub(r"\.pdf$", "", doc.get("doc_title") or "Unknown", flags=re.IGNORECASE),
-            "page_number": int(doc["page_number"]),
-        }
-        for number, doc in enumerate(context_docs, start=1)
-        if number in cited_numbers
-    ]
+    citations = []
+    for number, doc in enumerate(context_docs, start=1):
+        if number not in cited_numbers:
+            continue
+        doc_title = re.sub(r"\.pdf$", "", doc.get("doc_title") or "Unknown", flags=re.IGNORECASE)
+        page_number = int(doc["page_number"])
+        citations.append(
+            {
+                "n": number,
+                "doc_title": doc_title,
+                "page_number": page_number,
+                "pdf_url": _pdf_url(doc_title, page_number),
+            }
+        )
     found = FALLBACK not in answer_text and bool(citations)
     # Only real answers get checked. The fallback makes no claims.
     review = None
@@ -119,6 +151,9 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
         found = False
         answer_text = FALLBACK
         citations = []
+    # After the verifier, which checks the numbers against the retrieved passages.
+    if found:
+        answer_text, citations = _renumber_citations(answer_text, citations)
     return {
         "question": question,
         "found": found,

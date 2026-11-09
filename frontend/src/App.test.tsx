@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { AnswerCard } from './components/AnswerCard'
+import { SourcesPanel } from './components/SourcesPanel'
 import { foundAnswer, notFoundAnswer } from './mocks'
 
 const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -188,6 +189,24 @@ describe('guideline search', () => {
     expect(screen.getByRole('button', { name: /Retrying\.\.\./ })).toBeTruthy()
     finish()
     expect(await screen.findByRole('heading', { name: 'Blunt Hepatic Injury' })).toBeTruthy()
+  })
+
+  it('opens the cited PDF page in a new tab from a source card', () => {
+    render(
+      <SourcesPanel
+        citations={[
+          { n: 1, doc_title: 'Has a PDF', page_number: 12, pdf_url: '/api/guideline-pdfs/Has%20a%20PDF.pdf#page=12' },
+          { n: 2, doc_title: 'No PDF', page_number: 3, pdf_url: null },
+        ]}
+        selectedCitation={null}
+        onSelect={() => {}}
+      />,
+    )
+
+    const link = screen.getByRole('link', { name: /Has a PDF/ })
+    expect(link.getAttribute('href')).toBe('/api/guideline-pdfs/Has%20a%20PDF.pdf#page=12')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(screen.getByRole('button', { name: /No PDF/ })).toBeTruthy()
   })
 
   it('shows the error callout when the stream reports a failure', async () => {
