@@ -21,6 +21,12 @@ SUPPORTED_REVIEW = {"supported": True, "reason": "The cited passages support the
 def fake_pipeline(monkeypatch):
     """Replace external clients with local responses."""
     class FakeRetriever:
+        def __init__(self, portkey_client=None):
+            pass
+
+        def retrieve_with_rrf(self, query, k, num_queries):
+            return [query], self.retrieve(query, k)
+
         def retrieve(self, query, k):
             assert k == 5
             return [
@@ -62,10 +68,12 @@ def fake_pipeline(monkeypatch):
             )
 
     completions = FakeCompletions()
-    fake_client = SimpleNamespace(
-        chat=SimpleNamespace(completions=completions),
-        openai_client=SimpleNamespace(),
-    )
+    # A class, not a SimpleNamespace, because the cached _get_retriever hashes the client.
+    class FakeClient:
+        chat = SimpleNamespace(completions=completions)
+        openai_client = SimpleNamespace()
+
+    fake_client = FakeClient()
     monkeypatch.setattr(pipeline, "LlamaCloudRetriever", FakeRetriever)
     monkeypatch.setattr(pipeline, "Portkey", lambda **kwargs: fake_client)
     pipeline._get_retriever.cache_clear()
