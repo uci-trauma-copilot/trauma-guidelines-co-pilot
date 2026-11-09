@@ -397,7 +397,7 @@
 .source-card.selected {
   background: #f2f8fb;
   border-color: var(--uci-blue);
-  box-shadow: inset 3px 0 0 var(--uci-blue);
+  box-shadow: 0 0 0 1px var(--uci-blue);
 }
 
 .source-card-top {
