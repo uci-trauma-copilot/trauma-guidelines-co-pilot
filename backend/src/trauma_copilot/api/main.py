@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from trauma_copilot.api.routes.ask import router as ask_router
+from trauma_copilot.api.routes.guideline_pages import router as guideline_pages_router
 from trauma_copilot.api.routes.health import router as health_router
 from trauma_copilot.pipeline.answer import GUIDELINE_PDF_DIR, _get_portkey_client, _get_retriever
 
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Trauma Guidelines Co-Pilot", lifespan=lifespan)
 app.include_router(ask_router)
+app.include_router(guideline_pages_router)
 app.include_router(health_router)
 
 # Serve the guideline PDFs so a source card can open one at its cited page.

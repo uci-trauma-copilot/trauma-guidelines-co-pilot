@@ -54,6 +54,14 @@ def _pdf_url(doc_title: str, page_number: int) -> str | None:
     return f"/api/guideline-pdfs/{quote(file_name)}#page={page_number}"
 
 
+def _page_image_url(doc_title: str, page_number: int) -> str | None:
+    """Return the link to a picture of the cited page, if we have that PDF."""
+    file_name = f"{doc_title}.pdf"
+    if not (GUIDELINE_PDF_DIR / file_name).is_file():
+        return None
+    return f"/api/guideline-pages/{quote(file_name)}/{page_number}"
+
+
 def _renumber_citations(answer_text: str, citations: list[dict]) -> tuple[str, list[dict]]:
     """Number the cited sources 1, 2, 3 in the answer and the source list."""
     new_numbers = {citation["n"]: new for new, citation in enumerate(citations, start=1)}
@@ -137,6 +145,7 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
                 "doc_title": doc_title,
                 "page_number": page_number,
                 "pdf_url": _pdf_url(doc_title, page_number),
+                "image_url": _page_image_url(doc_title, page_number),
             }
         )
     found = FALLBACK not in answer_text and bool(citations)
