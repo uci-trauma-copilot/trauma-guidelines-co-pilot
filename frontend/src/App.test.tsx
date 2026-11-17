@@ -195,8 +195,14 @@ describe('guideline search', () => {
     render(
       <SourcesPanel
         citations={[
-          { n: 1, doc_title: 'Has a PDF', page_number: 12, pdf_url: '/api/guideline-pdfs/Has%20a%20PDF.pdf#page=12' },
-          { n: 2, doc_title: 'No PDF', page_number: 3, pdf_url: null },
+          {
+            n: 1,
+            doc_title: 'Has a PDF',
+            page_number: 12,
+            pdf_url: '/api/guideline-pdfs/Has%20a%20PDF.pdf#page=12',
+            image_url: '/api/guideline-pages/Has%20a%20PDF.pdf/12',
+          },
+          { n: 2, doc_title: 'No PDF', page_number: 3, pdf_url: null, image_url: null },
         ]}
         selectedCitation={null}
         onSelect={() => {}}
@@ -207,6 +213,24 @@ describe('guideline search', () => {
     expect(link.getAttribute('href')).toBe('/api/guideline-pdfs/Has%20a%20PDF.pdf#page=12')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(screen.getByRole('button', { name: /No PDF/ })).toBeTruthy()
+  })
+
+  it('shows the cited page image on a source card', () => {
+    render(
+      <SourcesPanel
+        citations={[
+          { n: 1, doc_title: 'Has a PDF', page_number: 12, image_url: '/api/guideline-pages/Has%20a%20PDF.pdf/12' },
+          { n: 2, doc_title: 'No PDF', page_number: 3, image_url: null },
+        ]}
+        selectedCitation={null}
+        onSelect={() => {}}
+      />,
+    )
+
+    const images = screen.getAllByRole('img')
+    expect(images).toHaveLength(1)
+    expect(images[0].getAttribute('src')).toBe('/api/guideline-pages/Has%20a%20PDF.pdf/12')
+    expect(images[0].getAttribute('alt')).toBe('Page 12 of Has a PDF')
   })
 
   it('shows the error callout when the stream reports a failure', async () => {

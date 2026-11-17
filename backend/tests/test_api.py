@@ -94,8 +94,8 @@ def test_cited_sources_are_numbered_in_order(fake_pipeline):
         "found": True,
         "answer": "Use the first and third passages [2] [1].",
         "citations": [
-            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None},
-            {"n": 2, "doc_title": "Third", "page_number": 9, "pdf_url": None},
+            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None, "image_url": None},
+            {"n": 2, "doc_title": "Third", "page_number": 9, "pdf_url": None, "image_url": None},
         ],
         "review": SUPPORTED_REVIEW,
     }
@@ -108,7 +108,7 @@ def test_a_lone_source_is_number_one(fake_pipeline):
 
     assert response.json()["answer"] == "Use the fourth passage [1]."
     assert response.json()["citations"] == [
-        {"n": 1, "doc_title": "Fourth", "page_number": 11, "pdf_url": None},
+        {"n": 1, "doc_title": "Fourth", "page_number": 11, "pdf_url": None, "image_url": None},
     ]
 
 
@@ -123,6 +123,40 @@ def test_cited_source_links_to_its_pdf_page(fake_pipeline, monkeypatch, tmp_path
         None,
         "/api/guideline-pdfs/Third.pdf#page=9",
     ]
+
+
+def test_cited_source_has_its_page_image(fake_pipeline, monkeypatch, tmp_path):
+    (tmp_path / "Third.pdf").touch()
+    monkeypatch.setattr(pipeline, "GUIDELINE_PDF_DIR", tmp_path)
+    fake_pipeline.answer = "Use the first and third passages [1] [3]."
+
+    response = client.post("/api/ask", json={"question": "What is recommended?"})
+
+    assert [citation["image_url"] for citation in response.json()["citations"]] == [
+        None,
+        "/api/guideline-pages/Third.pdf/9",
+    ]
+
+
+def test_guideline_page_image_is_served():
+    response = client.get("/api/guideline-pages/Emergency%20Department%20Thoracotomy%20in%20Children.pdf/1")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/webp"
+    assert response.content[8:12] == b"WEBP"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/guideline-pages/Emergency%20Department%20Thoracotomy%20in%20Children.pdf/0",
+        "/api/guideline-pages/Emergency%20Department%20Thoracotomy%20in%20Children.pdf/9999",
+        "/api/guideline-pages/Missing.pdf/1",
+        "/api/guideline-pages/compose.yml/1",
+    ],
+)
+def test_missing_guideline_page_is_not_found(path):
+    assert client.get(path).status_code == 404
 
 
 def test_guideline_pdf_is_served():
@@ -143,9 +177,9 @@ def test_grouped_citations_include_every_source(fake_pipeline):
         "found": True,
         "answer": "Use the cited passages [2, 3] and [1].",
         "citations": [
-            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None},
-            {"n": 2, "doc_title": "Second", "page_number": 7, "pdf_url": None},
-            {"n": 3, "doc_title": "Fourth", "page_number": 11, "pdf_url": None},
+            {"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None, "image_url": None},
+            {"n": 2, "doc_title": "Second", "page_number": 7, "pdf_url": None, "image_url": None},
+            {"n": 3, "doc_title": "Fourth", "page_number": 11, "pdf_url": None, "image_url": None},
         ],
         "review": SUPPORTED_REVIEW,
     }
@@ -271,7 +305,7 @@ def test_stream_sends_each_step_then_the_answer(fake_pipeline):
 
     assert lines[:3] == [{"step": "searching"}, {"step": "writing"}, {"step": "verifying"}]
     assert lines[3]["found"] is True
-    assert lines[3]["citations"] == [{"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None}]
+    assert lines[3]["citations"] == [{"n": 1, "doc_title": "First", "page_number": 2, "pdf_url": None, "image_url": None}]
     assert len(lines) == 4
 
 

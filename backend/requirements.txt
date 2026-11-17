@@ -5,3 +5,5 @@ httpx
 fastapi
 uvicorn[standard]
 portkey-ai
+pypdfium2
+pillow

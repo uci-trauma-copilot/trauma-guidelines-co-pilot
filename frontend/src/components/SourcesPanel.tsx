@@ -43,6 +43,18 @@ export function SourcesPanel({ citations, selectedCitation, onSelect }: SourcesP
               </span>
               <span className="source-title">{citation.doc_title}</span>
               <span className="source-page">Page {citation.page_number}</span>
+              {citation.image_url && (
+                <img
+                  className="page-image"
+                  src={citation.image_url}
+                  alt={`Page ${citation.page_number} of ${citation.doc_title}`}
+                  loading="lazy"
+                  // Hide the picture rather than show a broken image icon.
+                  onError={(event) => {
+                    event.currentTarget.hidden = true
+                  }}
+                />
+              )}
             </>
           )
 
