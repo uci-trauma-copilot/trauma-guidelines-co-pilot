@@ -1,9 +1,4 @@
-const logoFiles = import.meta.glob<string>('../assets/uci-health-logo.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
-const logoUrl = Object.values(logoFiles)[0]
+import logoUrl from '../assets/uci-health-logo.png'
 
 export function Header() {
   return (
@@ -15,9 +10,8 @@ export function Header() {
             <div className="brand-subtitle">EAST practice management guidelines</div>
           </div>
         </div>
-        {/* Add src/assets/uci-health-logo.png to fill this slot. */}
         <div className="header-logo-slot">
-          {logoUrl && <img src={logoUrl} alt="UCI Health" />}
+          <img src={logoUrl} alt="UCI Health" />
         </div>
       </div>
     </header>
