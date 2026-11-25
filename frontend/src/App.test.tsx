@@ -15,9 +15,32 @@ const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
   })
 })
 
+// The auth calls are answered here, so fetchMock only ever sees the ask calls.
+let hasSession = true
+const authCalls: string[] = []
+
+function routedFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const url = String(input)
+  if (url === '/api/session') return Promise.resolve(Response.json({ authenticated: hasSession }))
+  if (url === '/api/login') {
+    authCalls.push(url)
+    const { passcode } = JSON.parse(String(init?.body)) as { passcode: string }
+    if (passcode === 'right-passcode') hasSession = true
+    return Promise.resolve(new Response(null, { status: hasSession ? 204 : 401 }))
+  }
+  if (url === '/api/logout') {
+    authCalls.push(url)
+    hasSession = false
+    return Promise.resolve(new Response(null, { status: 204 }))
+  }
+  return fetchMock(input, init)
+}
+
 beforeEach(() => {
   fetchMock.mockClear()
-  vi.stubGlobal('fetch', fetchMock)
+  hasSession = true
+  authCalls.length = 0
+  vi.stubGlobal('fetch', vi.fn(routedFetch))
 })
 
 afterEach(() => {
@@ -28,7 +51,7 @@ afterEach(() => {
 async function submitQuestion(question: string) {
   const user = userEvent.setup()
   render(<App />)
-  await user.type(screen.getByRole('textbox', { name: 'Your question' }), question)
+  await user.type(await screen.findByRole('textbox', { name: 'Your question' }), question)
   await user.click(screen.getByRole('button', { name: /Ask question/ }))
   return user
 }
@@ -240,5 +263,47 @@ describe('guideline search', () => {
     await submitQuestion('What is the protocol for VTE prophylaxis?')
 
     expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+})
+
+describe('passcode login', () => {
+  it('shows the login screen when there is no session', async () => {
+    hasSession = false
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Trauma Guidelines Co-Pilot' })).toBeTruthy()
+    expect(screen.getByAltText('UCI Health')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: 'Your question' })).toBeNull()
+  })
+
+  it('rejects a wrong passcode and lets the right one in', async () => {
+    hasSession = false
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.type(await screen.findByLabelText('Passcode'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('Incorrect passcode.')).toBeTruthy()
+
+    await user.type(screen.getByLabelText('Passcode'), 'right-passcode')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('textbox', { name: 'Your question' })).toBeTruthy()
+  })
+
+  it('returns to the login screen when the session has expired', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+    await submitQuestion('What is recommended?')
+
+    expect(await screen.findByLabelText('Passcode')).toBeTruthy()
+  })
+
+  it('signs out from the header', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByLabelText('Passcode')).toBeTruthy()
+    expect(authCalls).toEqual(['/api/logout'])
   })
 })

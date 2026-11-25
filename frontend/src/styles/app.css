@@ -66,6 +66,155 @@
   object-fit: contain;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sign-out-button {
+  min-height: 38px;
+  padding: 0 14px;
+  color: var(--white);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: background 150ms ease;
+}
+
+.sign-out-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Login screen. The UCI Health logo is white, so it sits on the same blue band as the header. */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 40px 16px;
+}
+
+.login-card {
+  width: min(440px, 100%);
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.login-banner {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 32px 24px 34px;
+  background: linear-gradient(90deg, #255799, #1b3d6d);
+}
+
+/* Same color stripe as the bottom of the site header. */
+.login-banner::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  background: linear-gradient(270deg, #ffcd03, #f2a71e 18%, #f78d2d 29%, #d33d96 38%, #782b90 47%, #1b3d6d 58%, #265698 72%, #265698 84%, #008ccc 94%, #00b2cd);
+}
+
+.login-banner img {
+  display: block;
+  width: min(230px, 100%);
+  height: auto;
+}
+
+.login-body {
+  padding: 30px 34px 22px;
+}
+
+.login-body h1 {
+  margin: 10px 0 10px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.login-intro {
+  margin: 0 0 26px;
+  color: var(--gray-700);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.login-input {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  color: var(--uci-navy);
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+  outline: 0;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.login-input:focus {
+  border-color: var(--uci-blue);
+  box-shadow: 0 0 0 4px rgba(0, 100, 164, 0.13);
+}
+
+.login-input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.login-show {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 22px;
+  color: var(--gray-700);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.login-show input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--uci-blue);
+}
+
+.login-button {
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.login-error {
+  min-height: 22px;
+  margin-top: 12px;
+  color: #b42318;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.login-footnote {
+  width: min(440px, 100%);
+  margin: 0;
+  color: var(--gray-500);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
 .main-content {
   width: min(1180px, calc(100% - 64px));
   margin: 0 auto;
@@ -607,6 +756,20 @@
 
   .header-logo-slot img {
     max-width: 80px;
+  }
+
+  .header-actions {
+    gap: 10px;
+  }
+
+  .sign-out-button {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 0.68rem;
+  }
+
+  .login-body {
+    padding: 26px 22px 18px;
   }
 
   .main-content {

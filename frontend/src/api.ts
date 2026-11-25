@@ -1,6 +1,33 @@
 import { foundAnswer, notFoundAnswer } from './mocks'
 import type { Answer, Step } from './types'
 
+/** The session cookie is missing or expired, so the page should show the login screen. */
+export class SignedOutError extends Error {}
+
+export async function hasSession(): Promise<boolean> {
+  if (import.meta.env.VITE_USE_MOCK === 'true') return true
+  const response = await fetch('/api/session')
+  if (!response.ok) return false
+  const { authenticated } = (await response.json()) as { authenticated: boolean }
+  return authenticated
+}
+
+/** Returns false for a wrong passcode. The server sets an httpOnly cookie on success. */
+export async function login(passcode: string): Promise<boolean> {
+  const response = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode }),
+  })
+  if (response.status === 401) return false
+  if (!response.ok) throw new Error(`Login failed with status ${response.status}`)
+  return true
+}
+
+export async function logout(): Promise<void> {
+  await fetch('/api/logout', { method: 'POST' })
+}
+
 export async function ask(question: string, onStep: (step: Step) => void = () => {}): Promise<Answer> {
   // Mock answers are available only when explicitly enabled for a local demo.
   if (import.meta.env.VITE_USE_MOCK === 'true') {
@@ -18,6 +45,7 @@ export async function ask(question: string, onStep: (step: Step) => void = () =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question }),
   })
+  if (response.status === 401) throw new SignedOutError('Session expired')
   if (!response.ok || !response.body) throw new Error(`Guideline request failed with status ${response.status}`)
 
   // One JSON object per line: a {"step"} line as each stage starts, then the answer.
