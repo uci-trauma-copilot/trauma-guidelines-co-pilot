@@ -17,6 +17,13 @@ client = TestClient(app)
 SUPPORTED_REVIEW = {"supported": True, "reason": "The cited passages support the answer."}
 
 
+@pytest.fixture(autouse=True)
+def signed_in(monkeypatch):
+    """The ask routes need a session, so every test here starts signed in."""
+    monkeypatch.setenv("APP_PASSCODE", "test-passcode")
+    assert client.post("/api/login", json={"passcode": "test-passcode"}).status_code == 204
+
+
 @pytest.fixture
 def fake_pipeline(monkeypatch):
     """Replace external clients with local responses."""

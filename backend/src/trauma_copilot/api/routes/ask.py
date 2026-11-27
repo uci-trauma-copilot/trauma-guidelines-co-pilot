@@ -5,14 +5,16 @@ from collections.abc import Iterator
 from queue import Queue
 from threading import Thread
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+from trauma_copilot.api.auth import require_session
 from trauma_copilot.api.schemas import Answer, AskRequest
 from trauma_copilot.pipeline.answer import answer_question
 
 
-router = APIRouter(tags=["ask"])
+# Every ask route needs a signed-in session.
+router = APIRouter(tags=["ask"], dependencies=[Depends(require_session)])
 
 
 @router.post("/api/ask", response_model=Answer)

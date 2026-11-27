@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from trauma_copilot.api.auth import router as auth_router
 from trauma_copilot.api.routes.ask import router as ask_router
 from trauma_copilot.api.routes.guideline_pages import router as guideline_pages_router
 from trauma_copilot.api.routes.health import router as health_router
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Trauma Guidelines Co-Pilot", lifespan=lifespan)
+app.include_router(auth_router)
 app.include_router(ask_router)
 app.include_router(guideline_pages_router)
 app.include_router(health_router)

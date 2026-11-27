@@ -1,6 +1,10 @@
 import logoUrl from '../assets/uci-health-logo.png'
 
-export function Header() {
+type HeaderProps = {
+  onSignOut?: () => void
+}
+
+export function Header({ onSignOut }: HeaderProps) {
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -10,8 +14,15 @@ export function Header() {
             <div className="brand-subtitle">EAST practice management guidelines</div>
           </div>
         </div>
-        <div className="header-logo-slot">
-          <img src={logoUrl} alt="UCI Health" />
+        <div className="header-actions">
+          <div className="header-logo-slot">
+            <img src={logoUrl} alt="UCI Health" />
+          </div>
+          {onSignOut && (
+            <button className="sign-out-button" type="button" onClick={onSignOut}>
+              Sign out
+            </button>
+          )}
         </div>
       </div>
     </header>
