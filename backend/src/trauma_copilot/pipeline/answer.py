@@ -100,9 +100,28 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
     step("searching")
     # retrieved_data = retriever.retrieve(query=question, k=5)
     alternate_queries, retrieved_data = retriever.retrieve_with_rrf(query=question, k=5, num_queries=3)
-    context_docs = [chunk for chunk in retrieved_data if chunk.get("content")]
+    context_docs = []
+    for chunk in retrieved_data:
+        page = chunk.get("page_number")
+        if not chunk.get("content") or type(page) not in (int, str):
+            continue
+        try:
+            page_number = int(page)
+        except ValueError:
+            continue
+        if page_number > 0:
+            context_docs.append({**chunk, "page_number": page_number})
+
+    if not context_docs:
+        return {
+            "question": question,
+            "found": False,
+            "answer": FALLBACK,
+            "citations": [],
+            "review": None,
+        }
     context_text = "\n\n".join(
-        f'[{number}] {doc.get("doc_title") or "Unknown"}, page {doc.get("page_number") or "Unknown"}\n{doc["content"]}'
+        f'[{number}] {doc.get("doc_title") or "Unknown"}, page {doc["page_number"]}\n{doc["content"]}'
         for number, doc in enumerate(context_docs, start=1)
     )
     system_message = (
@@ -138,7 +157,7 @@ def answer_question(question: str, on_step: Callable[[str], None] | None = None)
         if number not in cited_numbers:
             continue
         doc_title = re.sub(r"\.pdf$", "", doc.get("doc_title") or "Unknown", flags=re.IGNORECASE)
-        page_number = int(doc["page_number"])
+        page_number = doc["page_number"]
         citations.append(
             {
                 "n": number,
